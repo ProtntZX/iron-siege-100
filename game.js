@@ -931,7 +931,139 @@ function buildHumanoid(mat,type){
     if(sniper)M1(G.cyl,M.black,arms,.05,-.12,.45,.035,.3,.035,Math.PI/2);if(heavy){M1(G.cyl,M.black,arms,.05,-.34,.42,.1,.09,.1,0,0,Math.PI/2);M1(G.cyl,M.steel,arms,.05,-.2,.85,.035,.22,.035,Math.PI/2)}}
   root.traverse(o=>{if(o.isGroup)mergeGroup(o)});return root;
 }
+const rogueTexAbs=canvasTex(256,(g,w)=>{
+  const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,'#9e7c62');gr.addColorStop(.5,'#d0a888');gr.addColorStop(1,'#9e7c62');g.fillStyle=gr;g.fillRect(0,0,w,w);
+  g.fillStyle='rgba(75,45,30,.28)';for(let y=44;y<210;y+=44){g.fillRect(68,y,52,10);g.fillRect(136,y,52,10)}
+  g.fillRect(123,28,10,196);
+  g.strokeStyle='rgba(36,28,22,.65)';g.lineWidth=2.5;
+  g.beginPath();g.moveTo(92,18);g.lineTo(106,96);g.lineTo(94,174);g.lineTo(122,238);g.stroke();
+  g.beginPath();g.moveTo(164,24);g.lineTo(148,112);g.lineTo(160,180);g.stroke();
+  noise(g,w,1200,.08);
+});
+const rogueTexTat=canvasTex(256,(g,w)=>{
+  g.fillStyle='#c49c7c';g.fillRect(0,0,w,w);
+  g.fillStyle='rgba(65,42,28,.16)';g.fillRect(0,0,w,w);
+  g.strokeStyle='rgba(28,30,28,.72)';g.lineWidth=7;g.lineCap='round';
+  for(const [x1,y1,x2,y2,cx,cy] of [[18,32,238,68,128,8],[10,88,246,120,118,50],[24,148,218,168,126,112],[40,198,210,224,124,176]]){
+    g.beginPath();g.moveTo(x1,y1);g.quadraticCurveTo(cx,cy,x2,y2);g.stroke();
+  }
+  g.lineWidth=4;g.strokeStyle='rgba(36,38,34,.55)';
+  g.beginPath();g.moveTo(86,18);g.quadraticCurveTo(132,120,88,236);g.stroke();
+  g.beginPath();g.moveTo(168,28);g.quadraticCurveTo(128,136,174,230);g.stroke();
+  noise(g,w,900,.08);
+});
+const rogueTexSlv=canvasTex(128,(g,w)=>{
+  g.fillStyle='#191e23';g.fillRect(0,0,w,w);
+  for(let y=0;y<w;y+=10){g.fillStyle='rgba(255,255,255,.07)';g.fillRect(0,y,w,3);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(0,y+4,w,3)}
+  g.strokeStyle='rgba(120,150,175,.14)';g.lineWidth=2;for(let i=-w;i<w*2;i+=18){g.beginPath();g.moveTo(i,0);g.lineTo(i+w,w);g.stroke()}
+});
+const rogueTexArmor=canvasTex(256,(g,w)=>{
+  g.fillStyle='#3b4a56';g.fillRect(0,0,w,w);blotch(g,w,32,'rgba(20,28,34,.45)',44);blotch(g,w,20,'rgba(145,170,186,.22)',30);
+  g.strokeStyle='rgba(18,22,26,.45)';g.lineWidth=3;for(let y=0;y<w;y+=48)g.strokeRect(8,y+4,w-16,38);noise(g,w,2200,.14);
+});
+const ROGUE_MAT={
+  abs:std({map:rogueTexAbs,roughness:.58,metalness:.05,envMapIntensity:.3}),
+  tat:std({map:rogueTexTat,roughness:.62,metalness:.05,envMapIntensity:.3}),
+  slv:std({map:rogueTexSlv,normalMap:normalTex(rogueTexSlv,2.2),roughness:.36,metalness:.48}),
+  arm:std({map:rogueTexArmor,normalMap:normalTex(rogueTexArmor,1.9),roughness:.34,metalness:.58}),
+  rig:std({map:camoTex,color:0x4a3326,roughness:.82,metalness:.12}),
+  pod:std({color:0x2e4c6b,roughness:.35,metalness:.68}),
+  hair:std({color:0x2c1b12,roughness:.92,metalness:.05}),
+  mask:std({color:0x1b2024,roughness:.42,metalness:.62}),
+  collar:std({color:0x5e4434,roughness:.8,metalness:.1}),
+  skin:std({color:0xc89e7e,roughness:.62,envMapIntensity:.28}),
+};
+function buildRogueHero(){
+  const root=new THREE.Group();
+  const grp=(name,x,y,z,parent=root)=>{const g=new THREE.Group();g.name=name;g.position.set(x,y,z);parent.add(g);return g};
+  const M1=(geo,m,g,x=0,y=0,z=0,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0)=>{const o=mesh(geo,m,sx,sy,sz,x,y,z,g);o.rotation.set(rx,ry,rz);return o};
+  const box=(m,g,sx,sy,sz,x,y,z,rx=0,ry=0,rz=0)=>M1(G.box,m,g,x,y,z,sx,sy,sz,rx,ry,rz);
+  // Heavy slate-blue armored combat pants, ribbed thigh guards & tall shin boots
+  for(const s of[-1,1]){
+    const hip=grp('leg'+(s>0?1:0),s*.14,.95,0);
+    M1(THIGH,ROGUE_MAT.arm,hip,0,0,0,1.12,1.02,1.12);
+    // Ribbed armored thigh plate
+    box(ROGUE_MAT.arm,hip,.18,.28,.07,s*.03,-.2,.11,0,s*-.12,0);
+    for(const dx of[-.05,0,.05])box(ROGUE_MAT.mask,hip,.016,.24,.02,s*.03+dx,-.2,.15);
+    box(ROGUE_MAT.rig,hip,.08,.18,.09,s*.115,-.18,-.01);
+    const knee=grp('knee'+(s>0?1:0),0,-.44,0,hip);
+    // Heavy segmented knee cap
+    M1(G.sph,ROGUE_MAT.arm,knee,0,.01,.075,.095,.09,.08);
+    box(ROGUE_MAT.mask,knee,.12,.04,.07,0,.07,.075);
+    // Tall sleek armored shin boots
+    M1(SHIN,ROGUE_MAT.arm,knee,0,0,0,1.14,1.03,1.14);
+    box(ROGUE_MAT.arm,knee,.14,.32,.07,0,-.22,.08);
+    M1(G.cyl,ROGUE_MAT.mask,knee,0,-.06,0,.095,.035,.095);
+    box(ROGUE_MAT.arm,knee,.145,.13,.16,0,-.41,0);
+    box(ROGUE_MAT.arm,knee,.145,.085,.31,0,-.46,.07);
+    box(ROGUE_MAT.mask,knee,.155,.028,.32,0,-.505,.07);
+  }
+  const body=grp('body',0,0,0);
+  // Pelvis & angled tactical belt with buckle
+  box(ROGUE_MAT.arm,body,.35,.19,.24,0,.97,0);
+  box(ROGUE_MAT.rig,body,.38,.065,.26,0,1.075,0,0,0,-.08);
+  box(M.steel,body,.08,.06,.03,0,1.075,.14,0,0,-.08);
+  box(ROGUE_MAT.mask,body,.07,.06,.12,-.19,1.08,-.04);
+  box(ROGUE_MAT.mask,body,.07,.06,.12,.19,1.06,-.04);
+  // Bare muscular abs torso below cropped vest
+  M1(TORSO,ROGUE_MAT.abs,body,0,1.03,0,1.04,1.02,.73);
+  // Cropped brown/gunmetal tactical chest rig
+  box(ROGUE_MAT.rig,body,.39,.27,.29,0,1.43,0);
+  box(ROGUE_MAT.rig,body,.4,.05,.31,0,1.3,0);
+  for(const x of[-.14,-.07,0,.07,.14]){box(ROGUE_MAT.mask,body,.055,.12,.06,x,1.35,.16);box(ROGUE_MAT.collar,body,.055,.028,.065,x,1.415,.16)}
+  // Twin slate-blue optical/grenade canisters on chest
+  for(const x of[-.065,.065]){M1(G.cyl,ROGUE_MAT.pod,body,x,1.47,.165,.038,.12,.038,0,0,Math.PI/2);M1(G.cyl,M.steel,body,x+.05,1.47,.165,.022,.025,.022,0,0,Math.PI/2)}
+  // X-harness straps & shoulder clasps
+  for(const s of[-1,1]){box(ROGUE_MAT.rig,body,.07,.07,.31,s*.14,1.59,0);box(ROGUE_MAT.mask,body,.03,.17,.02,s*.09,1.47,.15,0,0,s*.45)}
+  // Back pack module
+  box(ROGUE_MAT.mask,body,.27,.24,.14,0,1.43,-.19);
+  M1(G.cyl,M.steel,body,.12,1.62,-.17,.007,.18,.007,0,0,-.22);
+  // Thick sculpted high collar around neck
+  M1(G.cyl,ROGUE_MAT.collar,body,0,1.615,.01,.165,.11,.155);
+  M1(G.cyl,ROGUE_MAT.mask,body,0,1.635,.01,.125,.08,.12);
+  M1(G.cyl,ROGUE_MAT.skin,body,0,1.69,0,.068,.1,.068);
+  // Head: face + tactical respirator mask + wild spiky dark-brown hair
+  const head=grp('head',0,1.79,0);
+  M1(G.sph,M.face,head,0,0,0,.115,.142,.122);
+  for(const s of[-1,1])M1(G.sph,ROGUE_MAT.skin,head,s*.115,-.01,0,.02,.036,.024);
+  // Half-face respirator mask + twin filter canisters
+  M1(G.sph,ROGUE_MAT.mask,head,0,-.045,.072,.088,.062,.075);
+  M1(G.cyl,M.steel,head,0,-.05,.145,.026,.042,.026,Math.PI/2);
+  for(const s of[-1,1]){
+    M1(G.cyl,ROGUE_MAT.mask,head,s*.068,-.055,.112,.028,.06,.028,Math.PI/2,0,s*-.55);
+    box(ROGUE_MAT.mask,head,.012,.02,.12,s*.105,-.018,.052,0,s*.18,0);
+    box(ROGUE_MAT.hair,head,.045,.016,.018,s*.042,.034,.114,0,0,s*-.12);
+  }
+  // Wild layered spiky dark-brown hair
+  M1(G.sph,ROGUE_MAT.hair,head,0,.062,-.02,.13,.11,.14);
+  const spikes=[
+    [0,.17,-.01,.055,.14,.15,0,0],[ -.08,.14,-.02,.05,.13,.15,0,.62],[ .08,.14,-.02,.05,.13,.15,0,-.62],
+    [-.12,.09,-.03,.042,.12,-.1,0,1.05],[.12,.09,-.03,.042,.12,-.1,0,-1.05],
+    [-.05,.15,-.08,.05,.14,-.6,0,.35],[.05,.15,-.08,.05,.14,-.6,0,-.35],
+    [0,.12,-.12,.06,.14,-.95,0,0],[-.09,.07,-.11,.048,.13,-.9,0,.55],[.09,.07,-.11,.048,.13,-.9,0,-.55],
+    [0,.145,.07,.04,.1,.55,0,0],[-.07,.13,.06,.038,.1,.45,0,.5],[.07,.13,.06,.038,.1,.45,0,-.5],
+  ];
+  for(const[x,y,z,r,h,rx,ry,rz]of spikes)M1(G.cone,ROGUE_MAT.hair,head,x,y,z,r,h,r,rx,ry,rz);
+  // Asymmetrical arms: right arm = dark ribbed cyber sleeve, left arm = bare muscular tattooed arm
+  const arms=grp('arms',0,1.52,0);
+  const seg=(geo,m,ax,ay,az,bx,by,bz,len)=>{const o=M1(geo,m,arms,ax,ay,az);o.quaternion.setFromUnitVectors(V(0,-1,0),V(bx-ax,by-ay,bz-az).normalize());o.scale.y=Math.hypot(bx-ax,by-ay,bz-az)/len;return o};
+  for(const s of[-1,1]){
+    const mArm=s>0?ROGUE_MAT.slv:ROGUE_MAT.tat;
+    const sh=[s*.255,0,0],el=s<0?[-.26,-.26,.18]:[.27,-.29,.06],ha=s>0?[.09,-.27,.27]:[-.01,-.24,.55];
+    M1(G.sph,mArm,arms,s*.26,.01,0,.098,.105,.1);
+    seg(UPPER,mArm,...sh,...el,.28);seg(FORE,mArm,...el,...ha,.27);
+    if(s>0)M1(G.sph,ROGUE_MAT.mask,arms,...el,.062,.06,.062);
+    box(ROGUE_MAT.mask,arms,.082,.082,.11,...ha);
+  }
+  // Tactical rifle
+  box(M.black,arms,.068,.11,.42,.05,-.22,.38);box(M.black,arms,.054,.075,.24,.05,-.21,.66);
+  M1(G.cyl,M.steel,arms,.05,-.2,.9,.017,.28,.017,Math.PI/2);
+  box(M.black,arms,.05,.17,.085,.05,-.33,.46,.25);box(ROGUE_MAT.mask,arms,.05,.11,.22,.07,-.23,.1,.1);
+  box(M.black,arms,.015,.04,.3,.05,-.155,.42);
+  root.traverse(o=>{if(o.isGroup)mergeGroup(o)});return root;
+}
 function humanoid(mat,type){
+  if(type==='rogue'){const root=buildRogueHero(),n=k=>root.getObjectByName(k);root.userData={legs:[n('leg0'),n('leg1')],knees:[n('knee0'),n('knee1')],arms:n('arms'),head:n('head'),body:n('body')};return root}
   const root=(templates[type]||(templates[type]=buildHumanoid(mat,type))).clone();const n=k=>root.getObjectByName(k);
   const F=FACES[Math.random()*FACES.length|0];root.traverse(o=>{if(o.material===M.face)o.material=F.face;else if(o.material===M.skin)o.material=F.plain});
   root.userData={legs:[n('leg0'),n('leg1')],knees:[n('knee0'),n('knee1')],arms:n('arms'),head:n('head'),body:n('body')};return root;
@@ -945,19 +1077,21 @@ const OPS=[
  {name:'JUGGERNAUT',price:4000,type:'heavy',cols:['#5c5f52','#3b3e34','#22241e','#8a7a3a'],digital:true,glove:0x23251f,face:1,perk:'+50 health and 50 armor at the start.',hp:50,armor:50},
  {name:'PHANTOM',price:6000,type:'rusher',cols:['#23262c','#14161a','#08090b','#3a4250'],glove:0x0c0d10,face:0,perk:'Enemies aim much worse at you.',stealth:1.45},
  {name:'COMMANDER',price:9000,type:'soldier',cols:['#7a2430','#4a121a','#26090d','#c89a3a'],glove:0x141414,face:2,perk:'+25% credits and 1 extra grenade.',cash:1.25,frag:1},
+ {name:'VIPER',price:0,type:'rogue',cols:['#3b4a56','#191e23','#4a3326','#c89e7e'],glove:0x1b2024,face:0,perk:'Cyber-sleeve tactical specialist. +10% speed & +15% credits.',speed:1.1,cash:1.15},
 ];
 const owned_op=i=>save.all||save.ops.includes(i);
 const myOp=()=>OPS[owned_op(save.op)?save.op:0];
 save.ops=save.ops||[0];save.op=save.op||0;
+if(!save.viperGift){save.viperGift=1;if(!save.ops.includes(7))save.ops.push(7);save.op=7;persist()}
 const opCloth=OPS.map(o=>{const m=std({});dress(m,o.cols,o.digital);m.envMapIntensity=.35;return m});
 const mySleeve=std({roughness:.95,envMapIntensity:.35}),myGlove=std({roughness:.85});
 guns.forEach(g=>g.children.filter(c=>c.userData.arm).forEach(a=>a.traverse(o=>{if(o.material===M.sleeve)o.material=mySleeve;else if(o.material===M.glove)o.material=myGlove})));
-function applyOp(){const i=OPS.indexOf(myOp()),c=opCloth[i];mySleeve.map=c.map;mySleeve.normalMap=c.normalMap;mySleeve.needsUpdate=true;myGlove.color.set(OPS[i].glove)}
+function applyOp(){const i=OPS.indexOf(myOp()),o=OPS[i],c=o.type==='rogue'?ROGUE_MAT.slv:opCloth[i];mySleeve.map=c.map;mySleeve.normalMap=c.normalMap;mySleeve.roughness=o.type==='rogue'?.38:.82;mySleeve.metalness=o.type==='rogue'?.45:0;mySleeve.needsUpdate=true;myGlove.color.set(o.glove)}
 applyOp();
 let PORTRAITS=null;
 function renderPortraits(){ // full-body pictures of each character, made from the in-game model
   const rd=new THREE.WebGLRenderer({antialias:true,alpha:true});rd.setSize(300,400,false);rd.outputEncoding=THREE.sRGBEncoding;
-  const out=OPS.map((o,i)=>{const sc=new THREE.Scene(),body=buildHumanoid(opCloth[i],o.type),F=FACES[o.face],geos=[];
+  const out=OPS.map((o,i)=>{const sc=new THREE.Scene(),body=o.type==='rogue'?buildRogueHero():buildHumanoid(opCloth[i],o.type),F=FACES[o.face],geos=[];
     body.traverse(q=>{if(q.isMesh){geos.push(q.geometry);if(q.material===M.face)q.material=F.face;else if(q.material===M.skin)q.material=F.plain}});
     body.rotation.y=-.42;sc.add(body,new THREE.HemisphereLight(0xdfe8ff,0x4a3a2c,1.15));
     const key=new THREE.DirectionalLight(0xfff0dd,1.5);key.position.set(2,3,3);const rim=new THREE.DirectionalLight(0xff8a3c,1.2);rim.position.set(-3,2,-2);sc.add(key,rim);
@@ -1425,7 +1559,7 @@ const pRingB=new THREE.Mesh(new THREE.TorusGeometry(1.42,.014,6,48,Math.PI*1.35)
 const pRingC=new THREE.Mesh(new THREE.TorusGeometry(.84,.012,6,48),new THREE.MeshBasicMaterial({color:0x38e2ff,transparent:true,opacity:.45}));pRingC.rotation.x=Math.PI/2;pRingC.position.y=.16;plinth.add(pRingC);
 const pBeam=new THREE.Mesh(new THREE.CylinderGeometry(1.06,1.06,2.1,24,1,true),new THREE.MeshBasicMaterial({color:0x38e2ff,transparent:true,opacity:.045,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));pBeam.position.y=1.18;plinth.add(pBeam);
 function removeHero(){plinth.visible=false;if(!hero)return;hero.traverse(q=>{if(q.isMesh)q.geometry.dispose()});scene.remove(hero);hero=null}
-function makeHero(){removeHero();const o=myOp(),F=FACES[o.face];hero=buildHumanoid(opCloth[OPS.indexOf(o)],o.type);
+function makeHero(){removeHero();const o=myOp(),F=FACES[o.face];hero=o.type==='rogue'?buildRogueHero():buildHumanoid(opCloth[OPS.indexOf(o)],o.type);
   hero.traverse(q=>{if(q.material===M.face)q.material=F.face;else if(q.material===M.skin)q.material=F.plain});hero.position.set(0,.15,26);scene.add(hero);plinth.visible=true}
 function lobbyFrame(dt){
   time+=dt;skyU.time.value=time;effects(dt);
@@ -1872,7 +2006,7 @@ function spawnSelf(){ // somewhere open, as far from the others as we can find
 function nameTag(name,col){const t=canvasTex(256,(g,s)=>{g.clearRect(0,0,s,s);g.font='700 40px Rajdhani,sans-serif';g.textAlign='center';g.lineWidth=7;g.strokeStyle='rgba(0,0,0,.85)';g.strokeText(name,128,140);g.fillStyle=col;g.fillText(name,128,140)});
   t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;const m=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));m.scale.set(1.8,1.8,1);return m}
 function makeAvatar(p){
-  const d=p.presence,i=Math.round(num(d.op,0,OPS.length-1)),o=OPS[i],F=FACES[o.face],m=buildHumanoid(opCloth[i],o.type),name=txt(d.n);
+  const d=p.presence,i=Math.round(num(d.op,0,OPS.length-1)),o=OPS[i],F=FACES[o.face],m=o.type==='rogue'?buildRogueHero():buildHumanoid(opCloth[i],o.type),name=txt(d.n);
   m.traverse(q=>{if(q.material===M.face)q.material=F.face;else if(q.material===M.skin)q.material=F.plain});
   const tag=nameTag(name,net.mode==='dm'?'#ff8a70':'#7fe0ff');tag.position.y=2.25;m.add(tag);scene.add(m);
   const n=k=>m.getObjectByName(k);
