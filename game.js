@@ -1188,7 +1188,160 @@ function attachLobbyGun(root,wIdx){
   flat.position.set(.045,-.27,.36);
   arms.add(flat);
 }
+function buildSpecialOp(o,includeGun=false){
+  const t=o.type,root=new THREE.Group();
+  const grp=(name,x,y,z,parent=root)=>{const g=new THREE.Group();g.name=name;g.position.set(x,y,z);parent.add(g);return g};
+  const P=(geo,mat,g,x=0,y=0,z=0,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0)=>{const q=mesh(geo,mat,sx,sy,sz,x,y,z,g);q.rotation.set(rx,ry,rz);return q};
+  const M_=(c,r=.45,m=.25)=>std({color:c,roughness:r,metalness:m,envMapIntensity:.55});
+  const skin=M_(o.skin||0xd2a482,.58,.04);
+  if(t==='suit'){ // DIRECTOR: tailored black suit, white shirt, charcoal tie, silver hair/beard, round glasses
+    const suit=M_(0x16181d,.52,.18),shirt=M_(0xf2f4f7,.65,.05),tie=M_(0x3b4048,.5,.12),shoe=M_(0x0d0f12,.18,.6),silv=M_(0xd4d8de,.72,.12),wire=M_(0x22262c,.25,.85);
+    for(const s of[-1,1]){
+      const hip=grp('leg'+(s>0?1:0),s*.105,.95,0);P(SG.thigh,suit,hip,0,0,0,.95,1.02,.96);
+      const knee=grp('knee'+(s>0?1:0),0,-.44,0,hip);P(SG.shin,suit,knee,0,0,0,.94,1.02,.94);
+      P(SG.sph,shoe,knee,0,-.455,.045,.07,.05,.142);
+    }
+    const body=grp('body',0,0,0);
+    P(SG.sph,suit,body,0,.97,0,.15,.11,.115);P(SG.torso,suit,body,0,1.02,0,.98,1.03,.76);
+    P(SG.sph,shirt,body,0,1.46,.115,.088,.14,.048);
+    P(SG.cyl,tie,body,0,1.38,.16,.024,.23,.014);P(SG.sph,tie,body,0,1.51,.16,.028,.024,.022);
+    for(const s of[-1,1])P(SG.sph,suit,body,s*.09,1.46,.132,.042,.15,.028,0,0,s*-.24);
+    P(SG.cyl,shirt,body,0,1.615,0,.076,.055,.076);P(SG.cyl,skin,body,0,1.67,0,.06,.09,.06);
+    const head=grp('head',0,1.79,0);
+    P(SG.sph,skin,head,0,0,0,.108,.138,.116);
+    P(SG.sph,silv,head,0,.072,-.012,.118,.082,.126); // combed silver hair
+    P(SG.sph,silv,head,0,-.068,.048,.088,.062,.078); // neatly trimmed silver beard
+    for(const s of[-1,1]){
+      P(new THREE.TorusGeometry(.026,.004,8,20),wire,head,s*.038,.022,.108,1,1,1);
+      P(SG.sph,M_(0x181412,.3,.1),head,s*.038,.022,.104,.012,.012,.008);
+    }
+    P(SG.cyl,wire,head,0,.024,.11,.003,.024,.003,0,0,Math.PI/2);
+    const arms=grp('arms',0,1.51,0);
+    const seg=(geo,mat,ax,ay,az,bx,by,bz,len)=>{const q=P(geo,mat,arms,ax,ay,az);q.quaternion.setFromUnitVectors(V(0,-1,0),V(bx-ax,by-ay,bz-az).normalize());q.scale.y=Math.hypot(bx-ax,by-ay,bz-az)/len;return q};
+    for(const s of[-1,1]){
+      const sh=[s*.235,0,0],el=s<0?[-.245,-.27,.16]:[.255,-.29,.08],ha=s>0?[.08,-.31,.28]:[-.02,-.28,.5];
+      P(SG.sph,suit,arms,s*.235,.012,0,.09,.088,.09);seg(SG.upper,suit,...sh,...el,.32);
+      P(SG.sph,suit,arms,...el,.052,.052,.052);seg(SG.fore,suit,...el,...ha,.29);
+      P(SG.sph,shirt,arms,...ha,.044,.044,.044);P(SG.sph,skin,arms,ha[0],ha[1],ha[2]+.025,.04,.04,.052);
+    }
+  }else if(t==='hood'){ // CIPHER: matte black zip hoodie + hood up, round dark shades, blue chest holo-pad, fingerless gloves
+    const hd=M_(0x1b1e23,.72,.12),strap=M_(0x121418,.42,.55),shd=M_(0x0b0d10,.08,.92),pad=new THREE.MeshBasicMaterial({color:0x2da8ff}),red=M_(0x9e1f24,.45,.3);
+    for(const s of[-1,1]){
+      const hip=grp('leg'+(s>0?1:0),s*.11,.95,0);P(SG.thigh,hd,hip,0,0,0,.98,1.02,.98);
+      if(s<0)P(SG.sph,red,hip,-.105,-.12,.04,.026,.048,.048); // red cable coil
+      const knee=grp('knee'+(s>0?1:0),0,-.44,0,hip);P(SG.shin,hd,knee,0,0,0,.98,1.02,.98);
+      P(SG.sph,strap,knee,0,-.455,.045,.074,.055,.146);
+    }
+    const body=grp('body',0,0,0);
+    P(SG.sph,hd,body,0,.97,0,.155,.11,.118);P(SG.torso,hd,body,0,1.02,0,1.02,1.04,.8);
+    P(SG.cyl,M_(0x525862,.25,.85),body,0,1.34,.166,.007,.48,.007); // center zipper
+    for(const s of[-1,1])P(SG.cyl,strap,body,s*.115,1.4,.138,.024,.34,.014,0,0,s*.1); // chest harness
+    P(SG.sph,strap,body,.125,1.47,.152,.038,.062,.02);P(SG.sph,pad,body,.125,1.47,.172,.026,.046,.008); // blue holo-pad!
+    P(SG.cyl,skin,body,0,1.66,0,.06,.09,.06);
+    const head=grp('head',0,1.79,0);
+    P(SG.sph,skin,head,0,0,.008,.104,.134,.112);
+    P(SG.sph,hd,head,0,.025,-.03,.15,.17,.165); // deep sculpted hood up!
+    P(SG.sph,hd,head,0,.12,.02,.128,.07,.115);
+    for(const s of[-1,1])P(SG.sph,shd,head,s*.038,.02,.108,.032,.029,.02); // dark round shades
+    P(SG.cyl,strap,head,0,.024,.112,.004,.03,.004,0,0,Math.PI/2);
+    const arms=grp('arms',0,1.51,0);
+    const seg=(geo,mat,ax,ay,az,bx,by,bz,len)=>{const q=P(geo,mat,arms,ax,ay,az);q.quaternion.setFromUnitVectors(V(0,-1,0),V(bx-ax,by-ay,bz-az).normalize());q.scale.y=Math.hypot(bx-ax,by-ay,bz-az)/len;return q};
+    for(const s of[-1,1]){
+      const sh=[s*.24,0,0],el=s<0?[-.255,-.27,.16]:[.265,-.29,.08],ha=s>0?[.085,-.31,.28]:[-.02,-.28,.5];
+      P(SG.sph,hd,arms,s*.24,.012,0,.095,.092,.095);seg(SG.upper,hd,...sh,...el,.32);
+      P(SG.sph,hd,arms,...el,.055,.055,.055);seg(SG.fore,hd,...el,...ha,.29);
+      if(s>0)P(SG.sph,strap,arms,.19,-.29,.18,.034,.045,.04); // forearm pad
+      P(SG.sph,strap,arms,...ha,.048,.048,.058);
+    }
+  }else if(t==='striker'){ // CAPTAIN 7: vibrant yellow jersey + orange cuff/crest accents, matching yellow pants, white/red sneakers
+    const yel=M_(0xffd21a,.52,.08),org=M_(0xf26f16,.48,.12),wht=M_(0xf5f7fa,.32,.15),red=M_(0xd9262e,.35,.15),hair=M_(0x1b1512,.88,.04);
+    for(const s of[-1,1]){
+      const hip=grp('leg'+(s>0?1:0),s*.11,.95,0);P(SG.thigh,yel,hip,0,0,0,.96,1.02,.96);
+      const knee=grp('knee'+(s>0?1:0),0,-.44,0,hip);P(SG.shin,yel,knee,0,0,0,.95,1.02,.95);
+      P(SG.sph,wht,knee,0,-.455,.045,.074,.052,.146);P(SG.sph,red,knee,0,-.49,.045,.076,.018,.15);
+    }
+    const body=grp('body',0,0,0);
+    P(SG.sph,yel,body,0,.97,0,.15,.11,.115);P(SG.torso,yel,body,0,1.02,0,1.0,1.03,.76);
+    P(SG.sph,org,body,0,1.34,.138,.095,.11,.028); // subtle athletic orange chest crest vibe
+    P(SG.cyl,yel,body,0,1.6,.005,.12,.052,.11);P(SG.cyl,skin,body,0,1.67,0,.06,.09,.06);
+    const head=grp('head',0,1.79,0);
+    P(SG.sph,M.face,head,0,0,0,.108,.138,.116);
+    P(SG.sph,hair,head,0,.074,-.014,.12,.085,.128);P(SG.sph,hair,head,0,.095,.055,.095,.045,.065);
+    const arms=grp('arms',0,1.51,0);
+    const seg=(geo,mat,ax,ay,az,bx,by,bz,len)=>{const q=P(geo,mat,arms,ax,ay,az);q.quaternion.setFromUnitVectors(V(0,-1,0),V(bx-ax,by-ay,bz-az).normalize());q.scale.y=Math.hypot(bx-ax,by-ay,bz-az)/len;return q};
+    for(const s of[-1,1]){
+      const sh=[s*.235,0,0],el=s<0?[-.245,-.27,.16]:[.255,-.29,.08],ha=s>0?[.08,-.31,.28]:[-.02,-.28,.5];
+      P(SG.sph,yel,arms,s*.235,.012,0,.09,.088,.09);P(SG.cyl,org,arms,s*.25,-.14,.06,.068,.032,.068);
+      seg(SG.upper,skin,...sh,...el,.32);P(SG.sph,skin,arms,...el,.048,.048,.048);seg(SG.fore,skin,...el,...ha,.29);
+      P(SG.sph,skin,arms,...ha,.044,.044,.054);
+    }
+  }else if(t==='frost'){ // FROSTBLADE: ice-blue bob hair, white/obsidian/sapphire royal armor bodysuit, fur mantle & cape
+    const wht=M_(0xf0f4fa,.34,.25),obs=M_(0x1b2230,.24,.72),sap=new THREE.MeshBasicMaterial({color:0x4298ff}),gold=M_(0xe8c05a,.22,.88),ice=M_(0xa2ccf0,.52,.18),fur=M_(0xe6eef6,.92,.02);
+    for(const s of[-1,1]){
+      const hip=grp('leg'+(s>0?1:0),s*.1,.95,0);P(SG.thigh,obs,hip,0,0,0,.94,1.02,.95);
+      P(SG.cyl,gold,hip,0,-.12,0,.094,.024,.094);
+      const knee=grp('knee'+(s>0?1:0),0,-.44,0,hip);P(SG.shin,obs,knee,0,0,0,.9,1.02,.9);
+      P(SG.sph,gold,knee,0,.01,.058,.05,.055,.04);P(SG.sph,obs,knee,0,-.455,.042,.066,.05,.138);
+    }
+    const body=grp('body',0,0,0);
+    P(SG.sph,obs,body,0,.97,0,.145,.105,.11);P(SG.torso,wht,body,0,1.02,0,.9,1.04,.72);
+    P(SG.sph,obs,body,0,1.38,.095,.14,.15,.08);P(SG.sph,sap,body,0,1.42,.17,.032,.042,.014);
+    // White fur mantle & flowing navy/white cape behind shoulders
+    P(SG.sph,fur,body,0,1.56,-.02,.21,.068,.16);
+    P(SG.cyl,wht,body,0,1.05,-.17,.22,1.1,.035);P(SG.cyl,M_(0x1f3668,.4,.25),body,0,1.02,-.182,.19,1.05,.025);
+    P(SG.cyl,skin,body,0,1.66,0,.052,.09,.052);
+    const head=grp('head',0,1.79,0);
+    P(SG.sph,skin,head,0,0,0,.098,.13,.106);
+    P(SG.sph,ice,head,0,.055,-.018,.124,.106,.132); // ice-blue bob hair
+    for(const s of[-1,1])P(SG.sph,ice,head,s*.098,-.032,-.008,.042,.088,.062);
+    P(SG.cyl,obs,head,0,.072,0,.118,.022,.122);P(SG.sph,sap,head,-.08,.08,.07,.018,.018,.018);
+    const arms=grp('arms',0,1.51,0);
+    const seg=(geo,mat,ax,ay,az,bx,by,bz,len)=>{const q=P(geo,mat,arms,ax,ay,az);q.quaternion.setFromUnitVectors(V(0,-1,0),V(bx-ax,by-ay,bz-az).normalize());q.scale.y=Math.hypot(bx-ax,by-ay,bz-az)/len;return q};
+    for(const s of[-1,1]){
+      const sh=[s*.215,0,0],el=s<0?[-.225,-.26,.16]:[.235,-.28,.08],ha=s>0?[.08,-.31,.28]:[-.02,-.28,.5];
+      P(SG.sph,wht,arms,s*.215,.012,0,.078,.076,.078);seg(SG.upper,obs,...sh,...el,.32);
+      P(SG.sph,gold,arms,...el,.048,.048,.048);seg(SG.fore,obs,...el,...ha,.29);
+      P(SG.sph,obs,arms,...ha,.042,.042,.05);
+    }
+  }else{ // RUNELORD: stocky dwarf warlord, Viking dome helmet, glowing amber eyes, triple braided beard, gold skulls, emerald lantern!
+    const stl=M_(0x4c5856,.32,.78),olv=M_(0x45523f,.42,.55),gold=M_(0xe6be54,.24,.88),brd=M_(0xa8926a,.84,.04),amb=new THREE.MeshBasicMaterial({color:0xffbe2e}),grn=new THREE.MeshBasicMaterial({color:0x4eff7a});
+    for(const s of[-1,1]){
+      const hip=grp('leg'+(s>0?1:0),s*.145,.82,0);P(SG.thigh,olv,hip,0,0,0,1.22,.88,1.22);
+      const knee=grp('knee'+(s>0?1:0),0,-.36,0,hip);P(SG.shin,stl,knee,0,0,0,1.2,.88,1.2);
+      P(SG.sph,stl,knee,0,-.38,.04,.09,.06,.155);
+    }
+    const body=grp('body',0,0,0);
+    P(SG.sph,stl,body,0,.86,0,.22,.13,.16);P(SG.torso,olv,body,0,.88,0,1.32,.92,1.02);
+    P(SG.sph,stl,body,0,1.26,.12,.22,.16,.11);
+    P(SG.sph,gold,body,0,1.27,.225,.052,.06,.04); // chest gold skull emblem
+    // Emerald glowing battle lantern mounted above shoulder
+    P(SG.cyl,stl,body,-.28,1.44,-.14,.02,.46,.02);
+    P(SG.cyl,grn,body,-.28,1.68,-.14,.068,.15,.068);P(SG.cyl,stl,body,-.28,1.76,-.14,.082,.03,.082);
+    const head=grp('head',0,1.62,0);
+    P(SG.sph,M_(0xc25454,.65,.06),head,0,0,0,.13,.138,.13);
+    P(SG.sph,stl,head,0,.055,-.005,.152,.115,.155); // Viking dome helmet
+    P(SG.cyl,stl,head,0,.008,.135,.018,.09,.022); // nose guard
+    for(const s of[-1,1])P(SG.sph,amb,head,s*.044,.012,.122,.022,.015,.012); // glowing amber eyes
+    // Triple braided beard!
+    P(SG.sph,brd,head,0,-.085,.085,.12,.095,.095);
+    for(const bx of[-.08,0,.08])P(SG.cyl,brd,head,bx,-.26,.11,.036,.32,.036,0,0,bx*.8);
+    const arms=grp('arms',0,1.36,0);
+    const seg=(geo,mat,ax,ay,az,bx,by,bz,len)=>{const q=P(geo,mat,arms,ax,ay,az);q.quaternion.setFromUnitVectors(V(0,-1,0),V(bx-ax,by-ay,bz-az).normalize());q.scale.y=Math.hypot(bx-ax,by-ay,bz-az)/len;return q};
+    for(const s of[-1,1]){
+      const sh=[s*.31,0,0],el=s<0?[-.32,-.24,.15]:[.33,-.26,.08],ha=s>0?[.09,-.29,.28]:[-.02,-.26,.5];
+      P(SG.sph,stl,arms,s*.31,.02,0,.14,.12,.14);P(SG.sph,gold,arms,s*.4,.04,.02,.048,.055,.045); // gold skull pauldrons!
+      seg(SG.upper,skin,...sh,...el,.32);P(SG.sph,stl,arms,...el,.065,.065,.065);seg(SG.fore,stl,...el,...ha,.29);
+      P(SG.sph,stl,arms,...ha,.058,.058,.066);
+    }
+  }
+  root.traverse(q=>{if(q.isGroup)mergeGroup(q)});
+  const n=k=>root.getObjectByName(k);
+  root.userData={legs:[n('leg0'),n('leg1')],knees:[n('knee0'),n('knee1')],arms:n('arms'),head:n('head'),body:n('body')};
+  if(includeGun)attachLobbyGun(root,save.weapon);
+  return root;
+}
 function buildSmoothOp(o,includeGun=false){
+  if(['suit','hood','striker','frost','dwarf'].includes(o.type))return buildSpecialOp(o,includeGun);
   if(o.type==='rogue'){const r=buildRogueHero();if(includeGun)attachLobbyGun(r,save.weapon);return r}
   const m=smoothArmorMats(o),root=new THREE.Group();
   const grp=(name,x,y,z,parent=root)=>{const g=new THREE.Group();g.name=name;g.position.set(x,y,z);parent.add(g);return g};
@@ -1273,20 +1426,26 @@ const OPS=[
  {name:'SHADOW',price:0,type:'rusher',cols:['#1e1b2c','#12101c','#0a0810','#c84dff'],smooth:{a:'#2a2240',b:'#120e1e',acc:'#e04dff',trim:0x100c18,metal:.62,rough:.22,style:'carbon',vis:0xff4df0},glove:0x100c18,face:0,perk:'Enemies aim much worse at you.',stealth:1.45},
  {name:'SOVEREIGN',price:0,type:'soldier',cols:['#b82436','#5e101c','#26090d','#f7cf62'],smooth:{a:'#c42838',b:'#4f0f1a',acc:'#f7cf62',trim:0x1d1416,metal:.85,rough:.18,style:'satin',vis:0xffd866},glove:0x1d1416,face:2,perk:'+25% credits and 1 extra grenade.',cash:1.25,frag:1},
  {name:'VIPER',price:0,type:'rogue',cols:['#3b4a56','#191e23','#4a3326','#c89e7e'],smooth:{a:'#31404c',b:'#14191e',acc:'#38e2ff',trim:0x15191e,metal:.62,rough:.26,style:'carbon',vis:0x38e2ff},glove:0x1b2024,face:0,perk:'Cyber-sleeve tactical specialist. +10% speed & +15% credits.',speed:1.1,cash:1.15},
+ {name:'DIRECTOR',price:0,type:'suit',cols:['#181b20','#2d323a','#f2f4f7','#d4d8de'],smooth:{a:'#16181d',b:'#2e343d',acc:'#f2f4f7',trim:0x0d0f12,metal:.35,rough:.42,style:'satin',vis:0xd4d8de},skin:0xd8aa88,glove:0xd8aa88,face:0,card:'char-director.jpg',perk:'Executive mastermind. +30% credits & sharp tactical poise.',cash:1.3},
+ {name:'CIPHER',price:0,type:'hood',cols:['#1b1e23','#121418','#2da8ff','#9e1f24'],smooth:{a:'#1b1e23',b:'#121418',acc:'#2da8ff',trim:0x0d0f12,metal:.45,rough:.5,style:'carbon',vis:0x2da8ff},skin:0xc69674,glove:0x121418,face:0,card:'char-cipher.jpg',perk:'Stealth cyber-hacker. Enemies miss more & +12% speed.',stealth:1.4,speed:1.12},
+ {name:'CAPTAIN 7',price:0,type:'striker',cols:['#ffd21a','#f26f16','#f5f7fa','#d9262e'],smooth:{a:'#ffd21a',b:'#f26f16',acc:'#f5f7fa',trim:0xf26f16,metal:.2,rough:.45,style:'satin',vis:0xffd21a},skin:0xc48b63,glove:0xc48b63,face:1,card:'char-captain7.jpg',perk:'Clutch finisher. +18% faster reload & +10% speed.',reload:.82,speed:1.1},
+ {name:'FROSTBLADE',price:0,type:'frost',cols:['#f0f4fa','#1b2230','#4298ff','#e8c05a'],smooth:{a:'#f0f4fa',b:'#1b2230',acc:'#4298ff',trim:0x1b2230,metal:.55,rough:.26,style:'satin',vis:0x4298ff},skin:0xf2d6c4,glove:0x1b2230,face:0,card:'char-frostblade.jpg',perk:'Royal ice knight. +14% speed & faster health regen.',speed:1.14,regen:true},
+ {name:'RUNELORD',price:0,type:'dwarf',cols:['#4c5856','#45523f','#e6be54','#4eff7a'],smooth:{a:'#4c5856',b:'#45523f',acc:'#4eff7a',trim:0x4c5856,metal:.72,rough:.32,style:'hex',vis:0x4eff7a},skin:0xc87464,glove:0x4c5856,face:2,card:'char-runelord.jpg',perk:'Armored dwarf warlord. +75 health & +50 armor!',hp:75,armor:50},
 ];
 const owned_op=i=>save.all||save.ops.includes(i);
 const myOp=()=>OPS[owned_op(save.op)?save.op:0];
 save.ops=save.ops||[0];save.op=save.op||0;
 if(!save.smoothPack){save.smoothPack=1;for(let i=0;i<OPS.length;i++)if(!save.ops.includes(i))save.ops.push(i);for(let i=0;i<SKINS.length;i++)if(!save.skins.includes(i))save.skins.push(i);if(save.op===0)save.op=7;save.skin=6;persist()}
+if(!save.legendPack){save.legendPack=1;for(let i=0;i<OPS.length;i++)if(!save.ops.includes(i))save.ops.push(i);save.op=9;persist()}
 const opCloth=OPS.map(o=>smoothArmorMats(o).main);
 const mySleeve=std({roughness:.28,metalness:.55,envMapIntensity:.75}),myGlove=std({roughness:.35,metalness:.35});
 guns.forEach(g=>g.children.filter(c=>c.userData.arm).forEach(a=>a.traverse(o=>{if(o.material===M.sleeve)o.material=mySleeve;else if(o.material===M.glove)o.material=myGlove})));
 function applyOp(){const i=OPS.indexOf(myOp()),o=OPS[i],c=o.type==='rogue'?ROGUE_MAT.slv:opCloth[i];mySleeve.map=c.map;mySleeve.normalMap=c.normalMap;mySleeve.roughness=o.type==='rogue'?.28:.24;mySleeve.metalness=o.type==='rogue'?.58:.55;mySleeve.needsUpdate=true;myGlove.color.set(o.glove)}
 applyOp();
 let PORTRAITS=null;
-function renderPortraits(){ // full-body pictures of each smooth operator
+function renderPortraits(){ // Nano Banana studio cards for legends + rendered 3D portraits for tactical ops
   const rd=new THREE.WebGLRenderer({antialias:true,alpha:true});rd.setSize(300,400,false);rd.outputEncoding=THREE.sRGBEncoding;
-  const out=OPS.map((o,i)=>{const sc=new THREE.Scene(),body=buildSmoothOp(o,true),F=FACES[o.face],geos=[];
+  const out=OPS.map((o,i)=>{if(o.card)return o.card+'?v=15';const sc=new THREE.Scene(),body=buildSmoothOp(o,true),F=FACES[o.face],geos=[];
     body.traverse(q=>{if(q.isMesh){if(!q.userData.sharedGeo)geos.push(q.geometry);if(q.material===M.face)q.material=F.face;else if(q.material===M.skin)q.material=F.plain}});
     body.rotation.y=-.35;sc.add(body,new THREE.HemisphereLight(0xeef6ff,0x3a404c,1.3));
     const key=new THREE.DirectionalLight(0xfff4e6,1.65);key.position.set(2.5,3,3.5);const rim=new THREE.DirectionalLight(0x38e2ff,1.25);rim.position.set(-3,2.2,-2);sc.add(key,rim);
