@@ -21,7 +21,7 @@ save.cash=save.cash||0;save.frags=save.frags??3;save.plates=save.plates||0;save.
 save.set=Object.assign({sens:1,ads:1,touch:1,invert:false,master:.8,guns:1,fxv:1,mute:false,fixedStick:false,opacity:1},save.set);
 save.layout=save.layout||{};
 if(!save.gfx)save.gfx='medium';
-const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}if(window.onGameSave)window.onGameSave()};
 if(!save.perfLight){save.perfLight=1;if(save.gfx==='high')save.gfx='medium';persist()}
 
 /* multiplayer state (the code is near the end) */
@@ -1683,7 +1683,7 @@ function createMqttRoom(url){
           sendRaw(mqSub(1,[MP_BASE+'p/+',whoTopic]));
           setTimeout(()=>sendRaw(mqPub(whoTopic,'1',false)),120);
           pingT=setInterval(()=>sendRaw(new Uint8Array([0xc0,0])),18000);
-          hbT=setInterval(()=>{if(myPres.g)pubPres(false)},2000);
+          hbT=setInterval(()=>{if(myPres.g||myPres.ft)pubPres(false)},2000);
           sweepT=setInterval(()=>{const now=Date.now();let ch=false;for(const[id,t]of seen)if(now-t>9000){seen.delete(id);map.delete(id);ch=true}if(ch)emit()},2500);
           addEventListener('beforeunload',onUnload);addEventListener('pagehide',onUnload);
           if(!settled){settled=true;netCleanup=()=>{onUnload();closeAll();try{ws.close()}catch{}};resolve({
@@ -1692,12 +1692,13 @@ function createMqttRoom(url){
               const hadG=!!myPres.g;mergePeerPatch(myPres,patch);
               if(patch&&patch.g===null){clearMyTopic();return}
               if(myPres.g)pubPres(!hadG&&myPres.h===1);
+              else if(myPres.ft)pubPres(false);
             },
             onPeers:(cb,onClose)=>{listeners.push(cb);if(onClose)closeFns.push(onClose)},
           })}
         }else if(type===3){ // PUBLISH
           const tl=(body[0]<<8)|body[1],topic=mqDec.decode(body.subarray(2,2+tl)),text=mqDec.decode(body.subarray(2+tl));
-          if(topic===whoTopic){if(myPres.g)pubPres(false);return}
+          if(topic===whoTopic){if(myPres.g||myPres.ft)pubPres(false);return}
           if(!topic.startsWith(MP_BASE+'p/'))return;
           const id=topic.slice((MP_BASE+'p/').length);if(!id||id===myId)return;
           if(!text){if(map.delete(id)){seen.delete(id);emit()}return}
@@ -1849,7 +1850,7 @@ function netEnemyDmg(e,amt){M_.ed[e.id]=Math.round((M_.ed[e.id]||0)+amt)}
 function netEvent(a){M_.ev.push({at:time,d:[++M_.evSeq,...a.map(r2)]});if(M_.ev.length>40)M_.ev.shift()}
 function publish(){
   if(!net.room||!net.game)return;
-  const d={n:save.name,op:OPS.indexOf(myOp()),g:net.game,m:net.match,h:net.host?1:null};
+  const d={n:save.name,ft:save.ftag||'',op:OPS.indexOf(myOp()),g:net.game,m:net.match,h:net.host?1:null};
   if(net.host)Object.assign(d,{md:net.mode,st:net.stage,lv:net.lv,df:net.df,wn:M_.wn,clk:Math.round(M_.t)});
   if(net.live){
     d.p=[r1(player.pos.x),r1(player.y),r1(player.pos.z),r2(player.yaw),r2(player.pitch)];d.hp=[Math.ceil(player.hp),player.max];d.al=net.down>0?0:1;
