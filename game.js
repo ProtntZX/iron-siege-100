@@ -932,134 +932,139 @@ function buildHumanoid(mat,type){
   root.traverse(o=>{if(o.isGroup)mergeGroup(o)});return root;
 }
 const rogueTexAbs=canvasTex(256,(g,w)=>{
-  const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,'#9e7c62');gr.addColorStop(.5,'#d0a888');gr.addColorStop(1,'#9e7c62');g.fillStyle=gr;g.fillRect(0,0,w,w);
-  g.fillStyle='rgba(75,45,30,.28)';for(let y=44;y<210;y+=44){g.fillRect(68,y,52,10);g.fillRect(136,y,52,10)}
-  g.fillRect(123,28,10,196);
-  g.strokeStyle='rgba(36,28,22,.65)';g.lineWidth=2.5;
-  g.beginPath();g.moveTo(92,18);g.lineTo(106,96);g.lineTo(94,174);g.lineTo(122,238);g.stroke();
-  g.beginPath();g.moveTo(164,24);g.lineTo(148,112);g.lineTo(160,180);g.stroke();
+  const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,'#8d684d');gr.addColorStop(.5,'#c79a78');gr.addColorStop(1,'#8d684d');g.fillStyle=gr;g.fillRect(0,0,w,w);
+  g.fillStyle='rgba(58,32,20,.42)';for(let y=40;y<212;y+=42){g.fillRect(68,y,52,11);g.fillRect(136,y,52,11)}
+  g.fillRect(122,20,12,210);
+  g.fillStyle='rgba(255,224,195,.2)';for(let y=54;y<200;y+=42){g.fillRect(72,y,44,18);g.fillRect(140,y,44,18)}
+  g.strokeStyle='rgba(28,20,16,.78)';g.lineWidth=3;
+  g.beginPath();g.moveTo(88,16);g.lineTo(106,96);g.lineTo(94,174);g.lineTo(124,240);g.stroke();
+  g.beginPath();g.moveTo(168,22);g.lineTo(148,112);g.lineTo(162,182);g.stroke();
   noise(g,w,1200,.08);
 });
 const rogueTexTat=canvasTex(256,(g,w)=>{
-  g.fillStyle='#c49c7c';g.fillRect(0,0,w,w);
-  g.fillStyle='rgba(65,42,28,.16)';g.fillRect(0,0,w,w);
-  g.strokeStyle='rgba(28,30,28,.72)';g.lineWidth=7;g.lineCap='round';
-  for(const [x1,y1,x2,y2,cx,cy] of [[18,32,238,68,128,8],[10,88,246,120,118,50],[24,148,218,168,126,112],[40,198,210,224,124,176]]){
+  g.fillStyle='#bd906e';g.fillRect(0,0,w,w);
+  g.fillStyle='rgba(55,34,22,.16)';g.fillRect(0,0,w,w);
+  g.strokeStyle='rgba(18,22,22,.85)';g.lineWidth=11;g.lineCap='round';
+  for(const [x1,y1,x2,y2,cx,cy] of [[10,28,246,72,128,4],[8,88,248,124,116,44],[18,148,236,174,126,104],[32,202,224,230,124,172]]){
     g.beginPath();g.moveTo(x1,y1);g.quadraticCurveTo(cx,cy,x2,y2);g.stroke();
   }
-  g.lineWidth=4;g.strokeStyle='rgba(36,38,34,.55)';
-  g.beginPath();g.moveTo(86,18);g.quadraticCurveTo(132,120,88,236);g.stroke();
-  g.beginPath();g.moveTo(168,28);g.quadraticCurveTo(128,136,174,230);g.stroke();
+  g.lineWidth=6;g.strokeStyle='rgba(24,28,26,.7)';
+  g.beginPath();g.moveTo(82,12);g.quadraticCurveTo(138,118,84,242);g.stroke();
+  g.beginPath();g.moveTo(174,22);g.quadraticCurveTo(122,136,178,236);g.stroke();
   noise(g,w,900,.08);
 });
 const rogueTexSlv=canvasTex(128,(g,w)=>{
-  g.fillStyle='#191e23';g.fillRect(0,0,w,w);
-  for(let y=0;y<w;y+=10){g.fillStyle='rgba(255,255,255,.07)';g.fillRect(0,y,w,3);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(0,y+4,w,3)}
-  g.strokeStyle='rgba(120,150,175,.14)';g.lineWidth=2;for(let i=-w;i<w*2;i+=18){g.beginPath();g.moveTo(i,0);g.lineTo(i+w,w);g.stroke()}
+  g.fillStyle='#14191e';g.fillRect(0,0,w,w);
+  for(let y=0;y<w;y+=10){g.fillStyle='rgba(255,255,255,.085)';g.fillRect(0,y,w,3);g.fillStyle='rgba(0,0,0,.42)';g.fillRect(0,y+4,w,3)}
+  g.strokeStyle='rgba(130,165,190,.16)';g.lineWidth=2;for(let i=-w;i<w*2;i+=18){g.beginPath();g.moveTo(i,0);g.lineTo(i+w,w);g.stroke()}
 });
 const rogueTexArmor=canvasTex(256,(g,w)=>{
-  g.fillStyle='#3b4a56';g.fillRect(0,0,w,w);blotch(g,w,32,'rgba(20,28,34,.45)',44);blotch(g,w,20,'rgba(145,170,186,.22)',30);
-  g.strokeStyle='rgba(18,22,26,.45)';g.lineWidth=3;for(let y=0;y<w;y+=48)g.strokeRect(8,y+4,w-16,38);noise(g,w,2200,.14);
+  g.fillStyle='#31404c';g.fillRect(0,0,w,w);blotch(g,w,32,'rgba(14,20,26,.5)',44);blotch(g,w,18,'rgba(140,168,186,.2)',28);
+  g.strokeStyle='rgba(12,16,20,.55)';g.lineWidth=3;for(let y=0;y<w;y+=48)g.strokeRect(8,y+4,w-16,38);noise(g,w,2200,.14);
 });
 const ROGUE_MAT={
-  abs:std({map:rogueTexAbs,roughness:.58,metalness:.05,envMapIntensity:.3}),
-  tat:std({map:rogueTexTat,roughness:.62,metalness:.05,envMapIntensity:.3}),
-  slv:std({map:rogueTexSlv,normalMap:normalTex(rogueTexSlv,2.2),roughness:.36,metalness:.48}),
-  arm:std({map:rogueTexArmor,normalMap:normalTex(rogueTexArmor,1.9),roughness:.34,metalness:.58}),
-  rig:std({map:camoTex,color:0x4a3326,roughness:.82,metalness:.12}),
-  pod:std({color:0x2e4c6b,roughness:.35,metalness:.68}),
-  hair:std({color:0x2c1b12,roughness:.92,metalness:.05}),
-  mask:std({color:0x1b2024,roughness:.42,metalness:.62}),
-  collar:std({color:0x5e4434,roughness:.8,metalness:.1}),
-  skin:std({color:0xc89e7e,roughness:.62,envMapIntensity:.28}),
+  abs:std({map:rogueTexAbs,roughness:.58,metalness:.06,envMapIntensity:.28}),
+  tat:std({map:rogueTexTat,roughness:.62,metalness:.05,envMapIntensity:.28}),
+  slv:std({map:rogueTexSlv,normalMap:normalTex(rogueTexSlv,2.3),roughness:.34,metalness:.52}),
+  arm:std({map:rogueTexArmor,normalMap:normalTex(rogueTexArmor,2.0),roughness:.34,metalness:.6}),
+  rig:std({color:0x362319,roughness:.72,metalness:.18,envMapIntensity:.22}),
+  pod:std({color:0x22384f,roughness:.32,metalness:.72}),
+  hair:std({color:0x1a100b,roughness:.95,metalness:.02,envMapIntensity:.12}),
+  mask:std({color:0x15191e,roughness:.4,metalness:.64}),
+  collar:std({color:0x3b271c,roughness:.78,metalness:.12,envMapIntensity:.2}),
+  skin:std({color:0xbd906e,roughness:.62,envMapIntensity:.24}),
+  eye:std({color:0x0f0c0a,roughness:.25,metalness:.1}),
 };
 function buildRogueHero(){
   const root=new THREE.Group();
   const grp=(name,x,y,z,parent=root)=>{const g=new THREE.Group();g.name=name;g.position.set(x,y,z);parent.add(g);return g};
   const M1=(geo,m,g,x=0,y=0,z=0,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0)=>{const o=mesh(geo,m,sx,sy,sz,x,y,z,g);o.rotation.set(rx,ry,rz);return o};
   const box=(m,g,sx,sy,sz,x,y,z,rx=0,ry=0,rz=0)=>M1(G.box,m,g,x,y,z,sx,sy,sz,rx,ry,rz);
-  // Heavy slate-blue armored combat pants, ribbed thigh guards & tall shin boots
+  // Sleek slate-blue armored combat pants, contoured thigh guards & tall shin boots
   for(const s of[-1,1]){
-    const hip=grp('leg'+(s>0?1:0),s*.14,.95,0);
-    M1(THIGH,ROGUE_MAT.arm,hip,0,0,0,1.12,1.02,1.12);
-    // Ribbed armored thigh plate
-    box(ROGUE_MAT.arm,hip,.18,.28,.07,s*.03,-.2,.11,0,s*-.12,0);
-    for(const dx of[-.05,0,.05])box(ROGUE_MAT.mask,hip,.016,.24,.02,s*.03+dx,-.2,.15);
-    box(ROGUE_MAT.rig,hip,.08,.18,.09,s*.115,-.18,-.01);
+    const hip=grp('leg'+(s>0?1:0),s*.115,.95,0);
+    M1(THIGH,ROGUE_MAT.arm,hip,0,0,0,.97,1.01,.98);
+    // Sleek ribbed armored thigh plate
+    box(ROGUE_MAT.arm,hip,.13,.24,.038,s*.022,-.19,.076,0,s*-.12,0);
+    for(const dx of[-.036,0,.036])box(ROGUE_MAT.mask,hip,.013,.21,.014,s*.022+dx,-.19,.096);
+    box(ROGUE_MAT.rig,hip,.05,.15,.07,s*.098,-.18,-.01);
     const knee=grp('knee'+(s>0?1:0),0,-.44,0,hip);
-    // Heavy segmented knee cap
-    M1(G.sph,ROGUE_MAT.arm,knee,0,.01,.075,.095,.09,.08);
-    box(ROGUE_MAT.mask,knee,.12,.04,.07,0,.07,.075);
+    // Segmented knee cap
+    M1(G.sph,ROGUE_MAT.arm,knee,0,.01,.064,.082,.08,.066);
+    box(ROGUE_MAT.mask,knee,.1,.034,.055,0,.065,.064);
     // Tall sleek armored shin boots
-    M1(SHIN,ROGUE_MAT.arm,knee,0,0,0,1.14,1.03,1.14);
-    box(ROGUE_MAT.arm,knee,.14,.32,.07,0,-.22,.08);
-    M1(G.cyl,ROGUE_MAT.mask,knee,0,-.06,0,.095,.035,.095);
-    box(ROGUE_MAT.arm,knee,.145,.13,.16,0,-.41,0);
-    box(ROGUE_MAT.arm,knee,.145,.085,.31,0,-.46,.07);
-    box(ROGUE_MAT.mask,knee,.155,.028,.32,0,-.505,.07);
+    M1(SHIN,ROGUE_MAT.arm,knee,0,0,0,1.04,1.03,1.04);
+    box(ROGUE_MAT.arm,knee,.115,.31,.052,0,-.22,.068);
+    M1(G.cyl,ROGUE_MAT.mask,knee,0,-.06,0,.084,.032,.084);
+    box(ROGUE_MAT.arm,knee,.13,.13,.15,0,-.41,0);
+    box(ROGUE_MAT.arm,knee,.13,.08,.29,0,-.46,.065);
+    box(ROGUE_MAT.mask,knee,.14,.028,.3,0,-.505,.065);
   }
   const body=grp('body',0,0,0);
-  // Pelvis & angled tactical belt with buckle
-  box(ROGUE_MAT.arm,body,.35,.19,.24,0,.97,0);
-  box(ROGUE_MAT.rig,body,.38,.065,.26,0,1.075,0,0,0,-.08);
-  box(M.steel,body,.08,.06,.03,0,1.075,.14,0,0,-.08);
-  box(ROGUE_MAT.mask,body,.07,.06,.12,-.19,1.08,-.04);
-  box(ROGUE_MAT.mask,body,.07,.06,.12,.19,1.06,-.04);
-  // Bare muscular abs torso below cropped vest
-  M1(TORSO,ROGUE_MAT.abs,body,0,1.03,0,1.04,1.02,.73);
-  // Cropped brown/gunmetal tactical chest rig
-  box(ROGUE_MAT.rig,body,.39,.27,.29,0,1.43,0);
-  box(ROGUE_MAT.rig,body,.4,.05,.31,0,1.3,0);
-  for(const x of[-.14,-.07,0,.07,.14]){box(ROGUE_MAT.mask,body,.055,.12,.06,x,1.35,.16);box(ROGUE_MAT.collar,body,.055,.028,.065,x,1.415,.16)}
-  // Twin slate-blue optical/grenade canisters on chest
-  for(const x of[-.065,.065]){M1(G.cyl,ROGUE_MAT.pod,body,x,1.47,.165,.038,.12,.038,0,0,Math.PI/2);M1(G.cyl,M.steel,body,x+.05,1.47,.165,.022,.025,.022,0,0,Math.PI/2)}
+  // Lean pelvis & angled tactical belt with buckle
+  box(ROGUE_MAT.arm,body,.3,.18,.21,0,.97,0);
+  box(ROGUE_MAT.rig,body,.33,.06,.23,0,1.075,0,0,0,-.08);
+  box(M.steel,body,.072,.052,.028,0,1.075,.124,0,0,-.08);
+  box(ROGUE_MAT.mask,body,.056,.05,.11,-.165,1.08,-.03);
+  box(ROGUE_MAT.mask,body,.056,.05,.11,.165,1.06,-.03);
+  // Sculpted bare muscular abs torso below cropped vest
+  M1(TORSO,ROGUE_MAT.abs,body,0,1.03,0,.96,1.02,.7);
+  // Broad cropped dark brown/gunmetal tactical chest rig (athletic V-taper)
+  box(ROGUE_MAT.rig,body,.41,.28,.28,0,1.435,0);
+  box(ROGUE_MAT.mask,body,.42,.042,.295,0,1.298,0);
+  for(const x of[-.145,-.072,0,.072,.145]){box(ROGUE_MAT.mask,body,.052,.11,.052,x,1.355,.15);box(ROGUE_MAT.collar,body,.052,.024,.056,x,1.415,.15)}
+  // Compact twin slate-blue optical/grenade canisters tucked on upper chest
+  for(const x of[-.056,.056]){M1(G.cyl,ROGUE_MAT.pod,body,x,1.495,.148,.026,.092,.026,0,0,Math.PI/2);M1(G.cyl,M.steel,body,x+(x<0?.044:-.044),1.495,.148,.017,.018,.017,0,0,Math.PI/2)}
   // X-harness straps & shoulder clasps
-  for(const s of[-1,1]){box(ROGUE_MAT.rig,body,.07,.07,.31,s*.14,1.59,0);box(ROGUE_MAT.mask,body,.03,.17,.02,s*.09,1.47,.15,0,0,s*.45)}
+  for(const s of[-1,1]){box(ROGUE_MAT.rig,body,.078,.062,.3,s*.155,1.585,0);box(ROGUE_MAT.mask,body,.028,.16,.018,s*.095,1.47,.145,0,0,s*.45)}
   // Back pack module
-  box(ROGUE_MAT.mask,body,.27,.24,.14,0,1.43,-.19);
-  M1(G.cyl,M.steel,body,.12,1.62,-.17,.007,.18,.007,0,0,-.22);
-  // Thick sculpted high collar around neck
-  M1(G.cyl,ROGUE_MAT.collar,body,0,1.615,.01,.165,.11,.155);
-  M1(G.cyl,ROGUE_MAT.mask,body,0,1.635,.01,.125,.08,.12);
-  M1(G.cyl,ROGUE_MAT.skin,body,0,1.69,0,.068,.1,.068);
-  // Head: face + tactical respirator mask + wild spiky dark-brown hair
-  const head=grp('head',0,1.79,0);
-  M1(G.sph,M.face,head,0,0,0,.115,.142,.122);
-  for(const s of[-1,1])M1(G.sph,ROGUE_MAT.skin,head,s*.115,-.01,0,.02,.036,.024);
-  // Half-face respirator mask + twin filter canisters
-  M1(G.sph,ROGUE_MAT.mask,head,0,-.045,.072,.088,.062,.075);
-  M1(G.cyl,M.steel,head,0,-.05,.145,.026,.042,.026,Math.PI/2);
+  box(ROGUE_MAT.mask,body,.27,.24,.13,0,1.43,-.185);
+  M1(G.cyl,M.steel,body,.12,1.62,-.165,.007,.18,.007,0,0,-.22);
+  // Tapered armored high collar & lean neck
+  M1(G.cyl,ROGUE_MAT.collar,body,0,1.608,.005,.138,.075,.13);
+  M1(G.cyl,ROGUE_MAT.mask,body,0,1.628,.005,.108,.055,.102);
+  M1(G.cyl,ROGUE_MAT.skin,body,0,1.68,0,.058,.1,.058);
+  // Head: face + fierce eyes/brows + half-face respirator + wild dark spiky hair
+  const head=grp('head',0,1.78,0);
+  M1(G.sph,M.face,head,0,0,0,.108,.138,.116);
+  for(const s of[-1,1])M1(G.sph,ROGUE_MAT.skin,head,s*.108,-.008,0,.018,.032,.02);
+  // Half-face respirator mask + outward-flared twin filter canisters
+  M1(G.sph,ROGUE_MAT.mask,head,0,-.044,.068,.084,.06,.072);
+  M1(G.cyl,M.steel,head,0,-.048,.138,.024,.04,.024,Math.PI/2);
   for(const s of[-1,1]){
-    M1(G.cyl,ROGUE_MAT.mask,head,s*.068,-.055,.112,.028,.06,.028,Math.PI/2,0,s*-.55);
-    box(ROGUE_MAT.mask,head,.012,.02,.12,s*.105,-.018,.052,0,s*.18,0);
-    box(ROGUE_MAT.hair,head,.045,.016,.018,s*.042,.034,.114,0,0,s*-.12);
+    M1(G.cyl,ROGUE_MAT.mask,head,s*.064,-.054,.106,.025,.058,.025,Math.PI/2,0,s*-.55);
+    box(ROGUE_MAT.mask,head,.012,.018,.11,s*.098,-.018,.05,0,s*.18,0);
+    // Sharp eyes & angled dark eyebrows above respirator
+    box(ROGUE_MAT.eye,head,.028,.014,.016,s*.036,.022,.108);
+    box(ROGUE_MAT.hair,head,.046,.017,.018,s*.038,.042,.11,0,0,s*-.18);
   }
-  // Wild layered spiky dark-brown hair
-  M1(G.sph,ROGUE_MAT.hair,head,0,.062,-.02,.13,.11,.14);
+  // Wild layered spiky dark-espresso hair framing forehead & sides
+  M1(G.sph,ROGUE_MAT.hair,head,0,.068,-.018,.128,.102,.138);
   const spikes=[
-    [0,.17,-.01,.055,.14,.15,0,0],[ -.08,.14,-.02,.05,.13,.15,0,.62],[ .08,.14,-.02,.05,.13,.15,0,-.62],
-    [-.12,.09,-.03,.042,.12,-.1,0,1.05],[.12,.09,-.03,.042,.12,-.1,0,-1.05],
-    [-.05,.15,-.08,.05,.14,-.6,0,.35],[.05,.15,-.08,.05,.14,-.6,0,-.35],
+    [0,.172,-.01,.056,.145,.12,0,0],[-.078,.145,-.018,.052,.135,.12,0,.64],[.078,.145,-.018,.052,.135,.12,0,-.64],
+    [-.118,.092,-.025,.046,.125,-.06,0,1.08],[.118,.092,-.025,.046,.125,-.06,0,-1.08],
+    [-.116,.048,.01,.036,.095,.25,0,1.25],[.116,.048,.01,.036,.095,.25,0,-1.25],
+    [-.05,.15,-.08,.052,.145,-.58,0,.35],[.05,.15,-.08,.052,.145,-.58,0,-.35],
     [0,.12,-.12,.06,.14,-.95,0,0],[-.09,.07,-.11,.048,.13,-.9,0,.55],[.09,.07,-.11,.048,.13,-.9,0,-.55],
-    [0,.145,.07,.04,.1,.55,0,0],[-.07,.13,.06,.038,.1,.45,0,.5],[.07,.13,.06,.038,.1,.45,0,-.5],
+    [0,.135,.068,.046,.105,.62,0,0],[-.068,.12,.062,.042,.1,.52,0,.48],[.068,.12,.062,.042,.1,.52,0,-.48],
   ];
   for(const[x,y,z,r,h,rx,ry,rz]of spikes)M1(G.cone,ROGUE_MAT.hair,head,x,y,z,r,h,r,rx,ry,rz);
-  // Asymmetrical arms: right arm = dark ribbed cyber sleeve, left arm = bare muscular tattooed arm
+  // Asymmetrical arms facing +Z: viewer's LEFT (-X, character's RIGHT) = cyber sleeve, viewer's RIGHT (+X, character's LEFT) = bare tattooed arm
   const arms=grp('arms',0,1.52,0);
   const seg=(geo,m,ax,ay,az,bx,by,bz,len)=>{const o=M1(geo,m,arms,ax,ay,az);o.quaternion.setFromUnitVectors(V(0,-1,0),V(bx-ax,by-ay,bz-az).normalize());o.scale.y=Math.hypot(bx-ax,by-ay,bz-az)/len;return o};
   for(const s of[-1,1]){
-    const mArm=s>0?ROGUE_MAT.slv:ROGUE_MAT.tat;
-    const sh=[s*.255,0,0],el=s<0?[-.26,-.26,.18]:[.27,-.29,.06],ha=s>0?[.09,-.27,.27]:[-.01,-.24,.55];
-    M1(G.sph,mArm,arms,s*.26,.01,0,.098,.105,.1);
+    const mArm=s<0?ROGUE_MAT.slv:ROGUE_MAT.tat;
+    const sh=[s*.255,0,0],el=s<0?[-.265,-.28,.16]:[.28,-.3,.08],ha=s>0?[.08,-.33,.28]:[-.02,-.3,.52];
+    M1(G.sph,mArm,arms,s*.26,.01,0,.096,.102,.098);
     seg(UPPER,mArm,...sh,...el,.28);seg(FORE,mArm,...el,...ha,.27);
-    if(s>0)M1(G.sph,ROGUE_MAT.mask,arms,...el,.062,.06,.062);
-    box(ROGUE_MAT.mask,arms,.082,.082,.11,...ha);
+    if(s<0)M1(G.sph,ROGUE_MAT.mask,arms,...el,.058,.056,.058);
+    box(ROGUE_MAT.mask,arms,.078,.078,.105,...ha);
   }
-  // Tactical rifle
-  box(M.black,arms,.068,.11,.42,.05,-.22,.38);box(M.black,arms,.054,.075,.24,.05,-.21,.66);
-  M1(G.cyl,M.steel,arms,.05,-.2,.9,.017,.28,.017,Math.PI/2);
-  box(M.black,arms,.05,.17,.085,.05,-.33,.46,.25);box(ROGUE_MAT.mask,arms,.05,.11,.22,.07,-.23,.1,.1);
-  box(M.black,arms,.015,.04,.3,.05,-.155,.42);
+  // Tactical rifle lowered slightly so chest rig & abs stay visible
+  box(M.black,arms,.062,.1,.39,.04,-.28,.37);box(M.black,arms,.048,.07,.22,.04,-.27,.63);
+  M1(G.cyl,M.steel,arms,.04,-.26,.86,.016,.26,.016,Math.PI/2);
+  box(M.black,arms,.046,.155,.08,.04,-.38,.44,.25);box(ROGUE_MAT.mask,arms,.046,.1,.2,.06,-.29,.1,.1);
+  box(M.black,arms,.014,.036,.28,.04,-.22,.4);
   root.traverse(o=>{if(o.isGroup)mergeGroup(o)});return root;
 }
 function humanoid(mat,type){
