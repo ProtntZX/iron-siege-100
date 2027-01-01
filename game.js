@@ -1188,151 +1188,245 @@ function attachLobbyGun(root,wIdx){
   flat.position.set(.045,-.27,.36);
   arms.add(flat);
 }
+function makeSpecialFace(opts){
+  const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d');
+  g.fillStyle=opts.base||'#d6a582';g.fillRect(0,0,512,256);
+  const soft=(x,y,rx,ry,col)=>{g.save();g.translate(x,y);g.scale(rx,ry);const q=g.createRadialGradient(0,0,0,0,0,1);q.addColorStop(0,col);q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(-1,-1,2,2);g.restore()};
+  // Strong natural face contouring so faces never wash out in lobby light
+  soft(128,144,58,56,opts.shade||'rgba(110,55,35,.32)');
+  for(const s of[-1,1]){
+    const x=128+s*25;
+    soft(x,120,24,15,'rgba(70,32,22,.36)');
+    if(opts.glowEye){
+      soft(x,121,17,11,'rgba(255,180,35,.7)');g.fillStyle=opts.glowEye;g.beginPath();g.ellipse(x,121,11,5.2,0,0,7);g.fill();
+      g.fillStyle='#fff6b8';g.beginPath();g.ellipse(x,121,5,2.5,0,0,7);g.fill();
+    }else{
+      // Upper dark lash line for crisp readability
+      g.fillStyle='#1b1412';g.beginPath();g.ellipse(x,119,13,opts.bigEye?8.5:6.5,0,0,7);g.fill();
+      g.fillStyle='#ffffff';g.beginPath();g.ellipse(x,121,11.5,opts.bigEye?7.2:5.2,0,0,7);g.fill();
+      g.fillStyle=opts.iris||'#261812';g.beginPath();g.arc(x,121,opts.bigEye?6.2:4.8,0,7);g.fill();
+      g.fillStyle='#0a0808';g.beginPath();g.arc(x,121,opts.bigEye?3.2:2.5,0,7);g.fill();
+      g.fillStyle='#ffffff';g.beginPath();g.arc(x-2.4,118.5,2.1,0,7);g.fill();
+    }
+    g.strokeStyle=opts.brow||opts.hair||'#1c1410';g.lineCap='round';g.lineWidth=opts.browW||6.5;
+    g.beginPath();g.moveTo(x-s*14,107+(opts.fierce?2:0));g.quadraticCurveTo(x,99+(opts.fierce?-1:0),x+s*15,107+(opts.fierce?-2:0));g.stroke();
+    if(opts.blush)soft(128+s*34,142,18,10,'rgba(225,100,110,.36)');
+  }
+  // Crisp nose bridge & nostril shadow
+  g.fillStyle=opts.shade||'rgba(95,48,32,.48)';g.fillRect(125,122,6,26);
+  soft(128,150,11,6,'rgba(85,38,26,.55)');
+  // Expressive mouth
+  g.fillStyle=opts.lip||'#8d4642';g.beginPath();g.ellipse(128,170,18,opts.bigEye?5.5:5,0,0,7);g.fill();
+  g.strokeStyle='rgba(42,18,14,.78)';g.lineWidth=2.8;g.beginPath();g.moveTo(111,170);g.quadraticCurveTo(128,173,145,170);g.stroke();
+  if(opts.beard){
+    g.fillStyle=opts.beard;g.beginPath();g.ellipse(128,200,56,34,0,0,7);g.fill();
+    g.fillStyle=opts.base||'#d6a582';g.beginPath();g.ellipse(128,169,19,8,0,0,7);g.fill();
+    g.strokeStyle=opts.beard;g.lineWidth=9;g.beginPath();g.moveTo(102,160);g.quadraticCurveTo(128,153,154,160);g.stroke();
+  }
+  if(opts.cyber){
+    g.strokeStyle='rgba(12,16,22,.86)';g.lineWidth=3;
+    for(const s of[-1,1]){
+      g.beginPath();g.moveTo(128+s*36,128);g.lineTo(128+s*30,158);g.lineTo(128+s*16,188);g.stroke();
+      g.beginPath();g.moveTo(128+s*48,142);g.lineTo(128+s*36,174);g.stroke();
+    }
+  }
+  if(opts.hair){g.fillStyle=opts.hair;g.fillRect(0,0,512,62);g.fillRect(256,0,220,165)}
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return std({map:t,roughness:.66,envMapIntensity:.18});
+}
 function buildSpecialOp(o,includeGun=false){
   const t=o.type,root=new THREE.Group();
   const grp=(name,x,y,z,parent=root)=>{const g=new THREE.Group();g.name=name;g.position.set(x,y,z);parent.add(g);return g};
   const P=(geo,mat,g,x=0,y=0,z=0,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0)=>{const q=mesh(geo,mat,sx,sy,sz,x,y,z,g);q.rotation.set(rx,ry,rz);return q};
-  const M_=(c,r=.45,m=.25)=>std({color:c,roughness:r,metalness:m,envMapIntensity:.55});
-  const skin=M_(o.skin||0xd2a482,.58,.04);
-  if(t==='suit'){ // DIRECTOR: tailored black suit, white shirt, charcoal tie, silver hair/beard, round glasses
-    const suit=M_(0x16181d,.52,.18),shirt=M_(0xf2f4f7,.65,.05),tie=M_(0x3b4048,.5,.12),shoe=M_(0x0d0f12,.18,.6),silv=M_(0xd4d8de,.72,.12),wire=M_(0x22262c,.25,.85);
-    for(const s of[-1,1]){
-      const hip=grp('leg'+(s>0?1:0),s*.105,.95,0);P(SG.thigh,suit,hip,0,0,0,.95,1.02,.96);
-      const knee=grp('knee'+(s>0?1:0),0,-.44,0,hip);P(SG.shin,suit,knee,0,0,0,.94,1.02,.94);
-      P(SG.sph,shoe,knee,0,-.455,.045,.07,.05,.142);
-    }
-    const body=grp('body',0,0,0);
-    P(SG.sph,suit,body,0,.97,0,.15,.11,.115);P(SG.torso,suit,body,0,1.02,0,.98,1.03,.76);
-    P(SG.sph,shirt,body,0,1.46,.115,.088,.14,.048);
-    P(SG.cyl,tie,body,0,1.38,.16,.024,.23,.014);P(SG.sph,tie,body,0,1.51,.16,.028,.024,.022);
-    for(const s of[-1,1])P(SG.sph,suit,body,s*.09,1.46,.132,.042,.15,.028,0,0,s*-.24);
-    P(SG.cyl,shirt,body,0,1.615,0,.076,.055,.076);P(SG.cyl,skin,body,0,1.67,0,.06,.09,.06);
-    const head=grp('head',0,1.79,0);
-    P(SG.sph,skin,head,0,0,0,.108,.138,.116);
-    P(SG.sph,silv,head,0,.072,-.012,.118,.082,.126); // combed silver hair
-    P(SG.sph,silv,head,0,-.068,.048,.088,.062,.078); // neatly trimmed silver beard
-    for(const s of[-1,1]){
-      P(new THREE.TorusGeometry(.026,.004,8,20),wire,head,s*.038,.022,.108,1,1,1);
-      P(SG.sph,M_(0x181412,.3,.1),head,s*.038,.022,.104,.012,.012,.008);
-    }
-    P(SG.cyl,wire,head,0,.024,.11,.003,.024,.003,0,0,Math.PI/2);
-    const arms=grp('arms',0,1.51,0);
+  const M_=(c,r=.58,m=.15)=>std({color:c,roughness:r,metalness:m,envMapIntensity:.4});
+  const skin=M_(o.skin||0xd2a482,.64,.02);
+  const foot=(knee,topM,soleM,y=-.43)=>{
+    P(G.box,topM,knee,.0,.02+y,.02,.125,.095,.15);
+    P(SG.sph,topM,knee,0,y-.012,.095,.065,.046,.085);
+    P(G.box,soleM,knee,0,y-.052,.048,.134,.028,.245);
+  };
+  const stdArms=(mUp,mFore,mHand,w=.215,cuffMat=null,extraFn=null)=>{
+    const arms=grp('arms',0,1.5,0);
     const seg=(geo,mat,ax,ay,az,bx,by,bz,len)=>{const q=P(geo,mat,arms,ax,ay,az);q.quaternion.setFromUnitVectors(V(0,-1,0),V(bx-ax,by-ay,bz-az).normalize());q.scale.y=Math.hypot(bx-ax,by-ay,bz-az)/len;return q};
     for(const s of[-1,1]){
-      const sh=[s*.235,0,0],el=s<0?[-.245,-.27,.16]:[.255,-.29,.08],ha=s>0?[.08,-.31,.28]:[-.02,-.28,.5];
-      P(SG.sph,suit,arms,s*.235,.012,0,.09,.088,.09);seg(SG.upper,suit,...sh,...el,.32);
-      P(SG.sph,suit,arms,...el,.052,.052,.052);seg(SG.fore,suit,...el,...ha,.29);
-      P(SG.sph,shirt,arms,...ha,.044,.044,.044);P(SG.sph,skin,arms,ha[0],ha[1],ha[2]+.025,.04,.04,.052);
+      const sh=[s*w,0,0],el=s<0?[-w-.01,-.26,.16]:[w+.015,-.28,.08],ha=s>0?[.08,-.3,.28]:[-.02,-.27,.49];
+      P(SG.sph,mUp,arms,s*(w-.01),.012,0,.095,.092,.095);seg(SG.upper,mUp,...sh,...el,.31);
+      P(SG.sph,mFore,arms,...el,.054,.054,.054);seg(SG.fore,mFore,...el,...ha,.28);
+      if(cuffMat)P(SG.cyl,cuffMat,arms,ha[0],ha[1],ha[2],.045,.036,.045,Math.PI/2,0,0);
+      P(SG.sph,mHand,arms,ha[0],ha[1],ha[2]+(cuffMat?.022:0),.044,.044,.056);
+      if(extraFn)extraFn(s,arms,sh,el,ha);
     }
-  }else if(t==='hood'){ // CIPHER: matte black zip hoodie + hood up, round dark shades, blue chest holo-pad, fingerless gloves
-    const hd=M_(0x1b1e23,.72,.12),strap=M_(0x121418,.42,.55),shd=M_(0x0b0d10,.08,.92),pad=new THREE.MeshBasicMaterial({color:0x2da8ff}),red=M_(0x9e1f24,.45,.3);
+    return arms;
+  };
+  if(t==='suit'){ // DIRECTOR: sharp matte wool suit, overlapping jacket skirt, white shirt + lapels + tie, painted silver-beard face + glasses
+    const suitTex=canvasTex(256,(g,w)=>{
+      const gr=g.createLinearGradient(0,0,w,w);gr.addColorStop(0,'#22262e');gr.addColorStop(.5,'#14171c');gr.addColorStop(1,'#1c2026');g.fillStyle=gr;g.fillRect(0,0,w,w);
+      g.strokeStyle='rgba(255,255,255,.04)';g.lineWidth=1;for(let i=0;i<w;i+=4){g.beginPath();g.moveTo(i,0);g.lineTo(i,w);g.stroke()}
+    });
+    const hairTex=canvasTex(128,(g,w)=>{g.fillStyle='#c8cdd6';g.fillRect(0,0,w,w);for(let i=0;i<w;i+=5){g.fillStyle=i%10?'#eef1f5':'#9ea5b0';g.fillRect(i,0,2,w)}});
+    const suit=std({map:suitTex,roughness:.66,metalness:.1,envMapIntensity:.32});
+    const shirt=M_(0xf2f4f7,.65,.04),tie=M_(0x3b424c,.4,.18),shoe=M_(0x0d0f12,.2,.62),silv=std({map:hairTex,roughness:.76,metalness:.06}),wire=M_(0x2c323b,.2,.9);
+    const faceM=makeSpecialFace({base:'#d6a788',shade:'rgba(115,62,46,.38)',hair:'#c2c8d2',brow:'#8d949e',beard:'#b8bec8',iris:'#2f251e',lip:'#9a554e'});
     for(const s of[-1,1]){
-      const hip=grp('leg'+(s>0?1:0),s*.11,.95,0);P(SG.thigh,hd,hip,0,0,0,.98,1.02,.98);
-      if(s<0)P(SG.sph,red,hip,-.105,-.12,.04,.026,.048,.048); // red cable coil
-      const knee=grp('knee'+(s>0?1:0),0,-.44,0,hip);P(SG.shin,hd,knee,0,0,0,.98,1.02,.98);
-      P(SG.sph,strap,knee,0,-.455,.045,.074,.055,.146);
+      const hip=grp('leg'+(s>0?1:0),s*.098,.94,0);P(SG.thigh,suit,hip,0,0,0,1.02,1.03,1.02);
+      const knee=grp('knee'+(s>0?1:0),0,-.44,0,hip);P(SG.shin,suit,knee,0,0,0,.98,1.02,.98);
+      foot(knee,shoe,shoe,-.44);
     }
     const body=grp('body',0,0,0);
-    P(SG.sph,hd,body,0,.97,0,.155,.11,.118);P(SG.torso,hd,body,0,1.02,0,1.02,1.04,.8);
-    P(SG.cyl,M_(0x525862,.25,.85),body,0,1.34,.166,.007,.48,.007); // center zipper
-    for(const s of[-1,1])P(SG.cyl,strap,body,s*.115,1.4,.138,.024,.34,.014,0,0,s*.1); // chest harness
-    P(SG.sph,strap,body,.125,1.47,.152,.038,.062,.02);P(SG.sph,pad,body,.125,1.47,.172,.026,.046,.008); // blue holo-pad!
-    P(SG.cyl,skin,body,0,1.66,0,.06,.09,.06);
+    P(SG.cyl,suit,body,0,.95,0,.185,.24,.132); // tailored jacket skirt seamlessly covering hips!
+    P(SG.torso,suit,body,0,1.02,0,1.06,1.04,.82);
+    P(G.box,shirt,body,0,1.44,.128,.12,.22,.05);
+    P(G.box,tie,body,0,1.37,.154,.04,.24,.014);P(SG.sph,tie,body,0,1.49,.152,.028,.024,.018);
+    for(const s of[-1,1])P(G.box,suit,body,s*.078,1.43,.142,.055,.26,.032,0,0,s*-.24);
+    P(SG.cyl,shirt,body,0,1.61,0,.072,.052,.072);P(SG.cyl,skin,body,0,1.67,0,.056,.088,.056);
+    P(G.box,shirt,body,-.09,1.49,.152,.038,.014,.012);
     const head=grp('head',0,1.79,0);
-    P(SG.sph,skin,head,0,0,.008,.104,.134,.112);
-    P(SG.sph,hd,head,0,.025,-.03,.15,.17,.165); // deep sculpted hood up!
-    P(SG.sph,hd,head,0,.12,.02,.128,.07,.115);
-    for(const s of[-1,1])P(SG.sph,shd,head,s*.038,.02,.108,.032,.029,.02); // dark round shades
-    P(SG.cyl,strap,head,0,.024,.112,.004,.03,.004,0,0,Math.PI/2);
-    const arms=grp('arms',0,1.51,0);
-    const seg=(geo,mat,ax,ay,az,bx,by,bz,len)=>{const q=P(geo,mat,arms,ax,ay,az);q.quaternion.setFromUnitVectors(V(0,-1,0),V(bx-ax,by-ay,bz-az).normalize());q.scale.y=Math.hypot(bx-ax,by-ay,bz-az)/len;return q};
+    P(SG.sph,faceM,head,0,0,0,.108,.138,.116);
+    P(SG.sph,silv,head,0,.068,-.014,.118,.082,.124);
+    P(SG.sph,silv,head,0,-.086,.036,.09,.052,.074);
+    for(const s of[-1,1])P(new THREE.TorusGeometry(.025,.0035,8,20),wire,head,s*.036,.022,.11);
+    P(SG.cyl,wire,head,0,.024,.112,.003,.02,.003,0,0,Math.PI/2);
+    stdArms(suit,suit,skin,.218,shirt);
+  }else if(t==='hood'){ // CIPHER: solid tactical black zip hoodie + seamless hood + cargo pants + flat combat boots + cyber shades
+    const hoodTex=canvasTex(256,(g,w)=>{
+      const gr=g.createLinearGradient(0,0,0,w);gr.addColorStop(0,'#262b33');gr.addColorStop(.5,'#191d23');gr.addColorStop(1,'#22262d');g.fillStyle=gr;g.fillRect(0,0,w,w);
+      g.strokeStyle='rgba(255,255,255,.05)';g.lineWidth=2;for(let y=0;y<w;y+=28){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke()}
+    });
+    const holoTex=canvasTex(128,(g,w)=>{
+      g.fillStyle='#08284d';g.fillRect(0,0,w,w);g.strokeStyle='#38d6ff';g.lineWidth=4;g.strokeRect(6,6,w-12,w-12);
+      g.fillStyle='rgba(56,214,255,.72)';for(let y=22;y<100;y+=16)g.fillRect(16,y,w-32-(y%32),8);
+    });
+    const hd=std({map:hoodTex,roughness:.76,metalness:.08,envMapIntensity:.3}),strap=M_(0x101318,.52,.35),shd=M_(0x0b0e12,.08,.92);
+    const pad=new THREE.MeshBasicMaterial({map:holoTex}),red=M_(0xb02228,.45,.2);
+    const faceM=makeSpecialFace({base:'#c29272',shade:'rgba(85,46,30,.42)',cyber:true,brow:'#1c1410',iris:'#1a1412',lip:'#824b42'});
     for(const s of[-1,1]){
-      const sh=[s*.24,0,0],el=s<0?[-.255,-.27,.16]:[.265,-.29,.08],ha=s>0?[.085,-.31,.28]:[-.02,-.28,.5];
-      P(SG.sph,hd,arms,s*.24,.012,0,.095,.092,.095);seg(SG.upper,hd,...sh,...el,.32);
-      P(SG.sph,hd,arms,...el,.055,.055,.055);seg(SG.fore,hd,...el,...ha,.29);
-      if(s>0)P(SG.sph,strap,arms,.19,-.29,.18,.034,.045,.04); // forearm pad
-      P(SG.sph,strap,arms,...ha,.048,.048,.058);
-    }
-  }else if(t==='striker'){ // CAPTAIN 7: vibrant yellow jersey + orange cuff/crest accents, matching yellow pants, white/red sneakers
-    const yel=M_(0xffd21a,.52,.08),org=M_(0xf26f16,.48,.12),wht=M_(0xf5f7fa,.32,.15),red=M_(0xd9262e,.35,.15),hair=M_(0x1b1512,.88,.04);
-    for(const s of[-1,1]){
-      const hip=grp('leg'+(s>0?1:0),s*.11,.95,0);P(SG.thigh,yel,hip,0,0,0,.96,1.02,.96);
-      const knee=grp('knee'+(s>0?1:0),0,-.44,0,hip);P(SG.shin,yel,knee,0,0,0,.95,1.02,.95);
-      P(SG.sph,wht,knee,0,-.455,.045,.074,.052,.146);P(SG.sph,red,knee,0,-.49,.045,.076,.018,.15);
+      const hip=grp('leg'+(s>0?1:0),s*.102,.94,0);P(SG.thigh,hd,hip,0,0,0,1.06,1.03,1.06);
+      P(G.box,strap,hip,s*.098,-.18,0,.048,.14,.1);
+      if(s<0)P(new THREE.TorusGeometry(.032,.008,8,16),red,hip,-.125,-.11,.045,1,1,1,0,Math.PI/2,0);
+      const knee=grp('knee'+(s>0?1:0),0,-.44,0,hip);P(SG.shin,hd,knee,0,0,0,1.03,1.02,1.03);
+      foot(knee,strap,M_(0x090b0f,.65,.2),-.44);
     }
     const body=grp('body',0,0,0);
-    P(SG.sph,yel,body,0,.97,0,.15,.11,.115);P(SG.torso,yel,body,0,1.02,0,1.0,1.03,.76);
-    P(SG.sph,org,body,0,1.34,.138,.095,.11,.028); // subtle athletic orange chest crest vibe
-    P(SG.cyl,yel,body,0,1.6,.005,.12,.052,.11);P(SG.cyl,skin,body,0,1.67,0,.06,.09,.06);
+    P(SG.cyl,hd,body,0,.97,0,.192,.22,.14); // hoodie hem & belt cleanly covering hips!
+    P(G.box,strap,body,0,1.02,0,.38,.055,.26);
+    P(SG.torso,hd,body,0,1.02,0,1.08,1.04,.84);
+    P(G.box,M_(0x5e6672,.28,.8),body,0,1.32,.142,.01,.44,.012); // flush zipper seam!
+    for(const s of[-1,1]){
+      P(G.box,strap,body,s*.11,1.38,.125,.036,.36,.024,0,0,s*.08);
+      P(G.box,strap,body,s*.11,1.3,.138,.048,.032,.018);
+    }
+    P(G.box,strap,body,.105,1.46,.142,.064,.096,.022);P(G.box,pad,body,.105,1.46,.155,.05,.078,.006);
+    P(SG.cyl,hd,body,0,1.605,-.01,.145,.07,.14); // hoodie collar base
+    P(SG.cyl,skin,body,0,1.67,0,.058,.088,.058);
     const head=grp('head',0,1.79,0);
-    P(SG.sph,M.face,head,0,0,0,.108,.138,.116);
-    P(SG.sph,hair,head,0,.074,-.014,.12,.085,.128);P(SG.sph,hair,head,0,.095,.055,.095,.045,.065);
-    const arms=grp('arms',0,1.51,0);
-    const seg=(geo,mat,ax,ay,az,bx,by,bz,len)=>{const q=P(geo,mat,arms,ax,ay,az);q.quaternion.setFromUnitVectors(V(0,-1,0),V(bx-ax,by-ay,bz-az).normalize());q.scale.y=Math.hypot(bx-ax,by-ay,bz-az)/len;return q};
+    P(SG.sph,faceM,head,0,0,.008,.104,.134,.112);
+    // Clean sculpted hood hugging crown, sides & back (NO side bonnet flaps!)
+    P(SG.sph,hd,head,0,.025,-.03,.132,.152,.138);
+    P(SG.sph,hd,head,0,.115,.018,.112,.058,.102);
     for(const s of[-1,1]){
-      const sh=[s*.235,0,0],el=s<0?[-.245,-.27,.16]:[.255,-.29,.08],ha=s>0?[.08,-.31,.28]:[-.02,-.28,.5];
-      P(SG.sph,yel,arms,s*.235,.012,0,.09,.088,.09);P(SG.cyl,org,arms,s*.25,-.14,.06,.068,.032,.068);
-      seg(SG.upper,skin,...sh,...el,.32);P(SG.sph,skin,arms,...el,.048,.048,.048);seg(SG.fore,skin,...el,...ha,.29);
-      P(SG.sph,skin,arms,...ha,.044,.044,.054);
+      P(SG.sph,hd,head,s*.112,.01,-.008,.032,.12,.085);
+      P(SG.sph,shd,head,s*.036,.022,.108,.031,.028,.018);
     }
-  }else if(t==='frost'){ // FROSTBLADE: ice-blue bob hair, white/obsidian/sapphire royal armor bodysuit, fur mantle & cape
-    const wht=M_(0xf0f4fa,.34,.25),obs=M_(0x1b2230,.24,.72),sap=new THREE.MeshBasicMaterial({color:0x4298ff}),gold=M_(0xe8c05a,.22,.88),ice=M_(0xa2ccf0,.52,.18),fur=M_(0xe6eef6,.92,.02);
+    P(SG.cyl,strap,head,0,.024,.112,.004,.028,.004,0,0,Math.PI/2);
+    stdArms(hd,hd,strap,.222,null,(s,arms)=>{if(s>0){P(G.box,strap,arms,.195,-.28,.175,.042,.072,.02);P(G.box,pad,arms,.195,-.28,.188,.03,.054,.006)}});
+  }else if(t==='striker'){ // CAPTAIN 7: rich golden-yellow jersey, orange collar/shoulders/cuffs, athletic face, clean sneakers
+    const jerTex=canvasTex(256,(g,w)=>{
+      const gr=g.createLinearGradient(0,0,0,w);gr.addColorStop(0,'#ffe133');gr.addColorStop(.65,'#f7c20c');gr.addColorStop(1,'#ea9c12');g.fillStyle=gr;g.fillRect(0,0,w,w);
+      g.fillStyle='#f26816';g.fillRect(0,0,w,16);g.fillRect(0,w-14,w,14);
+      g.strokeStyle='rgba(255,255,255,.16)';g.lineWidth=2;for(let x=0;x<w;x+=28){g.beginPath();g.moveTo(x,0);g.lineTo(x,w);g.stroke()}
+    });
+    const crestTex=canvasTex(128,(g,w)=>{
+      g.clearRect(0,0,w,w);g.fillStyle='#e85c0d';g.beginPath();g.arc(64,64,46,0,7);g.fill();
+      g.strokeStyle='#fff09e';g.lineWidth=6;g.beginPath();g.arc(64,64,40,0,7);g.stroke();
+      g.fillStyle='#fff4b8';g.font='bold 56px Rajdhani,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('7',64,68);
+    });
+    const pantTex=canvasTex(128,(g,w)=>{
+      g.fillStyle='#f5c410';g.fillRect(0,0,w,w);g.fillStyle='#ee6a18';g.fillRect(0,0,14,w);g.fillRect(w-14,0,14,w);
+    });
+    const yel=std({map:jerTex,roughness:.58,metalness:.04,envMapIntensity:.28}),pant=std({map:pantTex,roughness:.62,metalness:.04,envMapIntensity:.28});
+    const org=M_(0xf26816,.52,.08),wht=M_(0xf5f7fa,.38,.1),red=M_(0xd9262e,.4,.1),hair=M_(0x191310,.9,.02);
+    const faceM=makeSpecialFace({base:'#c2855e',shade:'rgba(92,48,28,.45)',hair:'#191310',brow:'#140f0c',iris:'#1f140d',lip:'#8a4840',fierce:true,browW:7});
     for(const s of[-1,1]){
-      const hip=grp('leg'+(s>0?1:0),s*.1,.95,0);P(SG.thigh,obs,hip,0,0,0,.94,1.02,.95);
-      P(SG.cyl,gold,hip,0,-.12,0,.094,.024,.094);
-      const knee=grp('knee'+(s>0?1:0),0,-.44,0,hip);P(SG.shin,obs,knee,0,0,0,.9,1.02,.9);
-      P(SG.sph,gold,knee,0,.01,.058,.05,.055,.04);P(SG.sph,obs,knee,0,-.455,.042,.066,.05,.138);
+      const hip=grp('leg'+(s>0?1:0),s*.102,.94,0);P(SG.thigh,pant,hip,0,0,0,1.02,1.03,1.02);
+      const knee=grp('knee'+(s>0?1:0),0,-.44,0,hip);P(SG.shin,pant,knee,0,0,0,.98,1.02,.98);
+      foot(knee,wht,red,-.44);
     }
     const body=grp('body',0,0,0);
-    P(SG.sph,obs,body,0,.97,0,.145,.105,.11);P(SG.torso,wht,body,0,1.02,0,.9,1.04,.72);
-    P(SG.sph,obs,body,0,1.38,.095,.14,.15,.08);P(SG.sph,sap,body,0,1.42,.17,.032,.042,.014);
-    // White fur mantle & flowing navy/white cape behind shoulders
-    P(SG.sph,fur,body,0,1.56,-.02,.21,.068,.16);
-    P(SG.cyl,wht,body,0,1.05,-.17,.22,1.1,.035);P(SG.cyl,M_(0x1f3668,.4,.25),body,0,1.02,-.182,.19,1.05,.025);
+    P(SG.cyl,pant,body,0,.96,0,.178,.2,.128);P(SG.torso,yel,body,0,1.02,0,1.04,1.03,.8);
+    const crestM=new THREE.MeshBasicMaterial({map:crestTex,transparent:true});
+    P(new THREE.PlaneGeometry(.11,.11),crestM,body,.072,1.42,.152);
+    P(SG.cyl,org,body,0,1.6,.005,.12,.042,.11);P(SG.cyl,skin,body,0,1.67,0,.056,.088,.056);
+    const head=grp('head',0,1.79,0);
+    P(SG.sph,faceM,head,0,0,0,.108,.138,.116);
+    P(SG.sph,hair,head,0,.07,-.014,.118,.082,.124);P(SG.sph,hair,head,0,.095,.052,.094,.044,.064);
+    stdArms(yel,skin,skin,.218,null,(s,arms)=>{P(SG.cyl,org,arms,s*.228,-.13,.06,.068,.03,.068)});
+  }else if(t==='frost'){ // FROSTBLADE: royal white/navy/gold tunic skirt overlapping hips, fur mantle, flowing embroidered cape, bold sapphire anime eyes
+    const armTex=canvasTex(256,(g,w)=>{
+      g.fillStyle='#edf2f8';g.fillRect(0,0,w,w);g.fillStyle='#1d2a45';g.fillRect(w*.32,0,w*.36,w);
+      g.strokeStyle='#e5bc54';g.lineWidth=6;g.strokeRect(12,12,w-24,w-24);g.beginPath();g.moveTo(w*.32,0);g.lineTo(w*.32,w);g.moveTo(w*.68,0);g.lineTo(w*.68,w);g.stroke();
+    });
+    const capeTex=canvasTex(256,(g,w)=>{
+      const gr=g.createLinearGradient(0,0,0,w);gr.addColorStop(0,'#f2f6fb');gr.addColorStop(.7,'#1e3a73');gr.addColorStop(1,'#0f2042');g.fillStyle=gr;g.fillRect(0,0,w,w);
+      g.strokeStyle='#e5bc54';g.lineWidth=8;g.strokeRect(10,10,w-20,w-20);
+      g.fillStyle='#4aa3ff';g.beginPath();g.moveTo(128,60);g.lineTo(156,120);g.lineTo(128,180);g.lineTo(100,120);g.closePath();g.fill();
+    });
+    const wht=std({map:armTex,roughness:.38,metalness:.28,envMapIntensity:.45}),obs=M_(0x1a2130,.28,.68),sap=new THREE.MeshBasicMaterial({color:0x4aa3ff});
+    const gold=M_(0xe8c05a,.24,.88),ice=M_(0x8ec0ee,.56,.12),fur=M_(0xe6eef6,.92,.02);
+    const capeM=std({map:capeTex,roughness:.52,metalness:.14,side:THREE.DoubleSide});
+    const faceM=makeSpecialFace({base:'#ecd0c0',shade:'rgba(185,118,118,.3)',hair:'#8ec0ee',brow:'#3a68a0',iris:'#2468d4',bigEye:true,blush:true,lip:'#c4626e',browW:5.5});
+    for(const s of[-1,1]){
+      const hip=grp('leg'+(s>0?1:0),s*.098,.94,0);P(SG.thigh,obs,hip,0,0,0,.98,1.02,.98);
+      P(SG.cyl,gold,hip,0,-.12,0,.095,.024,.095);
+      const knee=grp('knee'+(s>0?1:0),0,-.44,0,hip);P(SG.shin,obs,knee,0,0,0,.94,1.02,.94);
+      P(SG.sph,gold,knee,0,.01,.056,.048,.052,.038);foot(knee,obs,gold,-.44);
+    }
+    const body=grp('body',0,0,0);
+    P(SG.cyl,wht,body,0,.93,0,.205,.24,.15); // flared armored royal skirt covering hips!
+    P(SG.cyl,gold,body,0,1.03,0,.175,.034,.132);
+    P(SG.torso,wht,body,0,1.02,0,.96,1.04,.76);
+    P(SG.sph,sap,body,0,1.42,.166,.028,.038,.014);
+    P(SG.sph,fur,body,0,1.56,-.01,.22,.072,.165);
+    const cape=new THREE.Mesh(new THREE.PlaneGeometry(.48,1.06),capeM);cape.position.set(0,1.04,-.175);cape.rotation.x=.14;body.add(cape);
     P(SG.cyl,skin,body,0,1.66,0,.052,.09,.052);
     const head=grp('head',0,1.79,0);
-    P(SG.sph,skin,head,0,0,0,.098,.13,.106);
-    P(SG.sph,ice,head,0,.055,-.018,.124,.106,.132); // ice-blue bob hair
-    for(const s of[-1,1])P(SG.sph,ice,head,s*.098,-.032,-.008,.042,.088,.062);
-    P(SG.cyl,obs,head,0,.072,0,.118,.022,.122);P(SG.sph,sap,head,-.08,.08,.07,.018,.018,.018);
-    const arms=grp('arms',0,1.51,0);
-    const seg=(geo,mat,ax,ay,az,bx,by,bz,len)=>{const q=P(geo,mat,arms,ax,ay,az);q.quaternion.setFromUnitVectors(V(0,-1,0),V(bx-ax,by-ay,bz-az).normalize());q.scale.y=Math.hypot(bx-ax,by-ay,bz-az)/len;return q};
+    P(SG.sph,faceM,head,0,0,0,.102,.132,.11);
+    P(SG.sph,ice,head,0,.056,-.018,.128,.108,.132);
+    for(const s of[-1,1])P(SG.sph,ice,head,s*.098,-.036,-.004,.044,.096,.062);
+    P(SG.cyl,obs,head,0,.072,0,.118,.022,.122);P(SG.sph,sap,head,-.08,.082,.074,.018,.018,.018);
+    stdArms(wht,obs,obs,.205,gold);
+  }else{ // RUNELORD: stocky dwarf warlord, riveted steel helmet, glowing amber eyes, full braided beard + iron-framed emerald lantern!
+    const dwTex=canvasTex(256,(g,w)=>{
+      g.fillStyle='#4a5652';g.fillRect(0,0,w,w);g.strokeStyle='#d4ad48';g.lineWidth=6;g.strokeRect(10,10,w-20,w-20);
+      g.strokeStyle='rgba(20,24,22,.45)';g.lineWidth=3;for(let y=28;y<w;y+=36){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke()}
+    });
+    const brdTex=canvasTex(128,(g,w)=>{
+      g.fillStyle='#a88e60';g.fillRect(0,0,w,w);g.strokeStyle='#68522d';g.lineWidth=6;
+      for(let y=0;y<w;y+=24){g.beginPath();g.moveTo(0,y);g.lineTo(w,y+12);g.moveTo(w,y);g.lineTo(0,y+12);g.stroke()}
+    });
+    const stl=std({map:dwTex,roughness:.36,metalness:.72,envMapIntensity:.55}),olv=M_(0x3c4a38,.52,.4),gold=M_(0xe6be54,.24,.9);
+    const brd=std({map:brdTex,roughness:.84,metalness:.04}),grn=new THREE.MeshBasicMaterial({color:0x4eff7a});
+    const faceM=makeSpecialFace({base:'#be645c',shade:'rgba(80,28,28,.5)',glowEye:'#ffbe2e',brow:'#9c8256',browW:7,fierce:true,beard:'#a88e60'});
     for(const s of[-1,1]){
-      const sh=[s*.215,0,0],el=s<0?[-.225,-.26,.16]:[.235,-.28,.08],ha=s>0?[.08,-.31,.28]:[-.02,-.28,.5];
-      P(SG.sph,wht,arms,s*.215,.012,0,.078,.076,.078);seg(SG.upper,obs,...sh,...el,.32);
-      P(SG.sph,gold,arms,...el,.048,.048,.048);seg(SG.fore,obs,...el,...ha,.29);
-      P(SG.sph,obs,arms,...ha,.042,.042,.05);
-    }
-  }else{ // RUNELORD: stocky dwarf warlord, Viking dome helmet, glowing amber eyes, triple braided beard, gold skulls, emerald lantern!
-    const stl=M_(0x4c5856,.32,.78),olv=M_(0x45523f,.42,.55),gold=M_(0xe6be54,.24,.88),brd=M_(0xa8926a,.84,.04),amb=new THREE.MeshBasicMaterial({color:0xffbe2e}),grn=new THREE.MeshBasicMaterial({color:0x4eff7a});
-    for(const s of[-1,1]){
-      const hip=grp('leg'+(s>0?1:0),s*.145,.82,0);P(SG.thigh,olv,hip,0,0,0,1.22,.88,1.22);
-      const knee=grp('knee'+(s>0?1:0),0,-.36,0,hip);P(SG.shin,stl,knee,0,0,0,1.2,.88,1.2);
-      P(SG.sph,stl,knee,0,-.38,.04,.09,.06,.155);
+      const hip=grp('leg'+(s>0?1:0),s*.135,.82,0);P(SG.thigh,olv,hip,0,0,0,1.26,.9,1.24);
+      const knee=grp('knee'+(s>0?1:0),0,-.36,0,hip);P(SG.shin,stl,knee,0,0,0,1.24,.9,1.22);
+      foot(knee,stl,M_(0x242826,.6,.4),-.36);
     }
     const body=grp('body',0,0,0);
-    P(SG.sph,stl,body,0,.86,0,.22,.13,.16);P(SG.torso,olv,body,0,.88,0,1.32,.92,1.02);
-    P(SG.sph,stl,body,0,1.26,.12,.22,.16,.11);
-    P(SG.sph,gold,body,0,1.27,.225,.052,.06,.04); // chest gold skull emblem
-    // Emerald glowing battle lantern mounted above shoulder
-    P(SG.cyl,stl,body,-.28,1.44,-.14,.02,.46,.02);
-    P(SG.cyl,grn,body,-.28,1.68,-.14,.068,.15,.068);P(SG.cyl,stl,body,-.28,1.76,-.14,.082,.03,.082);
+    P(SG.cyl,olv,body,0,.84,0,.25,.24,.18);P(G.box,gold,body,0,.92,.175,.11,.08,.03);
+    P(SG.torso,olv,body,0,.88,0,1.34,.92,1.02);
+    P(SG.sph,stl,body,0,1.26,.11,.22,.16,.11);P(SG.sph,gold,body,0,1.27,.22,.052,.06,.04);
+    P(SG.cyl,M_(0x5a3e28,.78,.06),body,-.28,1.34,-.14,.022,.68,.022);
+    P(SG.cyl,grn,body,-.28,1.68,-.14,.052,.13,.052);
+    P(SG.cyl,stl,body,-.28,1.76,-.14,.082,.028,.082);P(SG.cyl,stl,body,-.28,1.6,-.14,.076,.024,.076);
+    for(const a of[0,Math.PI/2,Math.PI,Math.PI*1.5])P(SG.cyl,stl,body,-.28+Math.cos(a)*.062,1.68,-.14+Math.sin(a)*.062,.008,.16,.008);
     const head=grp('head',0,1.62,0);
-    P(SG.sph,M_(0xc25454,.65,.06),head,0,0,0,.13,.138,.13);
-    P(SG.sph,stl,head,0,.055,-.005,.152,.115,.155); // Viking dome helmet
-    P(SG.cyl,stl,head,0,.008,.135,.018,.09,.022); // nose guard
-    for(const s of[-1,1])P(SG.sph,amb,head,s*.044,.012,.122,.022,.015,.012); // glowing amber eyes
-    // Triple braided beard!
-    P(SG.sph,brd,head,0,-.085,.085,.12,.095,.095);
-    for(const bx of[-.08,0,.08])P(SG.cyl,brd,head,bx,-.26,.11,.036,.32,.036,0,0,bx*.8);
-    const arms=grp('arms',0,1.36,0);
-    const seg=(geo,mat,ax,ay,az,bx,by,bz,len)=>{const q=P(geo,mat,arms,ax,ay,az);q.quaternion.setFromUnitVectors(V(0,-1,0),V(bx-ax,by-ay,bz-az).normalize());q.scale.y=Math.hypot(bx-ax,by-ay,bz-az)/len;return q};
-    for(const s of[-1,1]){
-      const sh=[s*.31,0,0],el=s<0?[-.32,-.24,.15]:[.33,-.26,.08],ha=s>0?[.09,-.29,.28]:[-.02,-.26,.5];
-      P(SG.sph,stl,arms,s*.31,.02,0,.14,.12,.14);P(SG.sph,gold,arms,s*.4,.04,.02,.048,.055,.045); // gold skull pauldrons!
-      seg(SG.upper,skin,...sh,...el,.32);P(SG.sph,stl,arms,...el,.065,.065,.065);seg(SG.fore,stl,...el,...ha,.29);
-      P(SG.sph,stl,arms,...ha,.058,.058,.066);
+    P(SG.sph,faceM,head,0,0,0,.13,.138,.13);
+    const helm=new THREE.Mesh(new THREE.SphereGeometry(1,16,10,0,Math.PI*2,0,Math.PI*.56),stl);helm.scale.set(.15,.135,.152);helm.position.set(0,.035,-.004);head.add(helm);
+    P(SG.cyl,gold,head,0,.048,-.004,.152,.024,.154);P(SG.cyl,stl,head,0,.008,.138,.016,.09,.022);
+    for(const bx of[-.08,0,.08]){
+      P(SG.cone,brd,head,bx,-.24,.108,.048,.32,.048,Math.PI,0,bx*.9);
+      P(SG.cyl,gold,head,bx,-.21,.11,.036,.022,.036);
     }
+    stdArms(skin,stl,stl,.29,null,(s,arms)=>{P(SG.sph,stl,arms,s*.29,.02,0,.14,.12,.14);P(SG.sph,gold,arms,s*.38,.04,.02,.048,.055,.045)});
   }
   root.traverse(q=>{if(q.isGroup)mergeGroup(q)});
   const n=k=>root.getObjectByName(k);
@@ -1426,11 +1520,11 @@ const OPS=[
  {name:'SHADOW',price:0,type:'rusher',cols:['#1e1b2c','#12101c','#0a0810','#c84dff'],smooth:{a:'#2a2240',b:'#120e1e',acc:'#e04dff',trim:0x100c18,metal:.62,rough:.22,style:'carbon',vis:0xff4df0},glove:0x100c18,face:0,perk:'Enemies aim much worse at you.',stealth:1.45},
  {name:'SOVEREIGN',price:0,type:'soldier',cols:['#b82436','#5e101c','#26090d','#f7cf62'],smooth:{a:'#c42838',b:'#4f0f1a',acc:'#f7cf62',trim:0x1d1416,metal:.85,rough:.18,style:'satin',vis:0xffd866},glove:0x1d1416,face:2,perk:'+25% credits and 1 extra grenade.',cash:1.25,frag:1},
  {name:'VIPER',price:0,type:'rogue',cols:['#3b4a56','#191e23','#4a3326','#c89e7e'],smooth:{a:'#31404c',b:'#14191e',acc:'#38e2ff',trim:0x15191e,metal:.62,rough:.26,style:'carbon',vis:0x38e2ff},glove:0x1b2024,face:0,perk:'Cyber-sleeve tactical specialist. +10% speed & +15% credits.',speed:1.1,cash:1.15},
- {name:'DIRECTOR',price:0,type:'suit',cols:['#181b20','#2d323a','#f2f4f7','#d4d8de'],smooth:{a:'#16181d',b:'#2e343d',acc:'#f2f4f7',trim:0x0d0f12,metal:.35,rough:.42,style:'satin',vis:0xd4d8de},skin:0xd8aa88,glove:0xd8aa88,face:0,card:'char-director.jpg',perk:'Executive mastermind. +30% credits & sharp tactical poise.',cash:1.3},
- {name:'CIPHER',price:0,type:'hood',cols:['#1b1e23','#121418','#2da8ff','#9e1f24'],smooth:{a:'#1b1e23',b:'#121418',acc:'#2da8ff',trim:0x0d0f12,metal:.45,rough:.5,style:'carbon',vis:0x2da8ff},skin:0xc69674,glove:0x121418,face:0,card:'char-cipher.jpg',perk:'Stealth cyber-hacker. Enemies miss more & +12% speed.',stealth:1.4,speed:1.12},
- {name:'CAPTAIN 7',price:0,type:'striker',cols:['#ffd21a','#f26f16','#f5f7fa','#d9262e'],smooth:{a:'#ffd21a',b:'#f26f16',acc:'#f5f7fa',trim:0xf26f16,metal:.2,rough:.45,style:'satin',vis:0xffd21a},skin:0xc48b63,glove:0xc48b63,face:1,card:'char-captain7.jpg',perk:'Clutch finisher. +18% faster reload & +10% speed.',reload:.82,speed:1.1},
- {name:'FROSTBLADE',price:0,type:'frost',cols:['#f0f4fa','#1b2230','#4298ff','#e8c05a'],smooth:{a:'#f0f4fa',b:'#1b2230',acc:'#4298ff',trim:0x1b2230,metal:.55,rough:.26,style:'satin',vis:0x4298ff},skin:0xf2d6c4,glove:0x1b2230,face:0,card:'char-frostblade.jpg',perk:'Royal ice knight. +14% speed & faster health regen.',speed:1.14,regen:true},
- {name:'RUNELORD',price:0,type:'dwarf',cols:['#4c5856','#45523f','#e6be54','#4eff7a'],smooth:{a:'#4c5856',b:'#45523f',acc:'#4eff7a',trim:0x4c5856,metal:.72,rough:.32,style:'hex',vis:0x4eff7a},skin:0xc87464,glove:0x4c5856,face:2,card:'char-runelord.jpg',perk:'Armored dwarf warlord. +75 health & +50 armor!',hp:75,armor:50},
+ {name:'DIRECTOR',price:0,type:'suit',cols:['#181b20','#2d323a','#f2f4f7','#d4d8de'],smooth:{a:'#16181d',b:'#2e343d',acc:'#f2f4f7',trim:0x0d0f12,metal:.35,rough:.42,style:'satin',vis:0xd4d8de},skin:0xd8aa88,glove:0xd8aa88,face:0,perk:'Executive mastermind. +30% credits & sharp tactical poise.',cash:1.3},
+ {name:'CIPHER',price:0,type:'hood',cols:['#1b1e23','#121418','#2da8ff','#9e1f24'],smooth:{a:'#1b1e23',b:'#121418',acc:'#2da8ff',trim:0x0d0f12,metal:.45,rough:.5,style:'carbon',vis:0x2da8ff},skin:0xc69674,glove:0x121418,face:0,perk:'Stealth cyber-hacker. Enemies miss more & +12% speed.',stealth:1.4,speed:1.12},
+ {name:'CAPTAIN 7',price:0,type:'striker',cols:['#ffd21a','#f26f16','#f5f7fa','#d9262e'],smooth:{a:'#ffd21a',b:'#f26f16',acc:'#f5f7fa',trim:0xf26f16,metal:.2,rough:.45,style:'satin',vis:0xffd21a},skin:0xc48b63,glove:0xc48b63,face:1,perk:'Clutch finisher. +18% faster reload & +10% speed.',reload:.82,speed:1.1},
+ {name:'FROSTBLADE',price:0,type:'frost',cols:['#f0f4fa','#1b2230','#4298ff','#e8c05a'],smooth:{a:'#f0f4fa',b:'#1b2230',acc:'#4298ff',trim:0x1b2230,metal:.55,rough:.26,style:'satin',vis:0x4298ff},skin:0xf2d6c4,glove:0x1b2230,face:0,perk:'Royal ice knight. +14% speed & faster health regen.',speed:1.14,regen:true},
+ {name:'RUNELORD',price:0,type:'dwarf',cols:['#4c5856','#45523f','#e6be54','#4eff7a'],smooth:{a:'#4c5856',b:'#45523f',acc:'#4eff7a',trim:0x4c5856,metal:.72,rough:.32,style:'hex',vis:0x4eff7a},skin:0xc87464,glove:0x4c5856,face:2,perk:'Armored dwarf warlord. +75 health & +50 armor!',hp:75,armor:50},
 ];
 const owned_op=i=>save.all||save.ops.includes(i);
 const myOp=()=>OPS[owned_op(save.op)?save.op:0];
@@ -1443,9 +1537,9 @@ guns.forEach(g=>g.children.filter(c=>c.userData.arm).forEach(a=>a.traverse(o=>{i
 function applyOp(){const i=OPS.indexOf(myOp()),o=OPS[i],c=o.type==='rogue'?ROGUE_MAT.slv:opCloth[i];mySleeve.map=c.map;mySleeve.normalMap=c.normalMap;mySleeve.roughness=o.type==='rogue'?.28:.24;mySleeve.metalness=o.type==='rogue'?.58:.55;mySleeve.needsUpdate=true;myGlove.color.set(o.glove)}
 applyOp();
 let PORTRAITS=null;
-function renderPortraits(){ // Nano Banana studio cards for legends + rendered 3D portraits for tactical ops
+function renderPortraits(){ // real 3D model portraits for EVERY operator (100% matches lobby!)
   const rd=new THREE.WebGLRenderer({antialias:true,alpha:true});rd.setSize(300,400,false);rd.outputEncoding=THREE.sRGBEncoding;
-  const out=OPS.map((o,i)=>{if(o.card)return o.card+'?v=15';const sc=new THREE.Scene(),body=buildSmoothOp(o,true),F=FACES[o.face],geos=[];
+  const out=OPS.map((o,i)=>{const sc=new THREE.Scene(),body=buildSmoothOp(o,true),F=FACES[o.face],geos=[];
     body.traverse(q=>{if(q.isMesh){if(!q.userData.sharedGeo)geos.push(q.geometry);if(q.material===M.face)q.material=F.face;else if(q.material===M.skin)q.material=F.plain}});
     body.rotation.y=-.35;sc.add(body,new THREE.HemisphereLight(0xeef6ff,0x3a404c,1.3));
     const key=new THREE.DirectionalLight(0xfff4e6,1.65);key.position.set(2.5,3,3.5);const rim=new THREE.DirectionalLight(0x38e2ff,1.25);rim.position.set(-3,2.2,-2);sc.add(key,rim);
