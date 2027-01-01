@@ -1355,9 +1355,9 @@ function makeHero(){removeHero();const o=myOp(),F=FACES[o.face];hero=buildHumano
   hero.traverse(q=>{if(q.material===M.face)q.material=F.face;else if(q.material===M.skin)q.material=F.plain});hero.position.set(0,.15,26);scene.add(hero);plinth.visible=true}
 function lobbyFrame(dt){
   time+=dt;skyU.time.value=time;effects(dt);
-  const tall=innerHeight>innerWidth,fov=tall?45:38,d=tall?6.1:4.45;camera.fov=fov;camera.updateProjectionMatrix();
-  const half=Math.tan(fov*Math.PI/360)*d*camera.aspect,ox=tall?0:half*.35,sway=Math.sin(time*.38)*.26;
-  camera.position.set(-ox+sway,1.52+Math.sin(time*.27)*.05,26+d);camera.lookAt(-ox,tall?.2:1.06,26);
+  const tall=innerHeight>innerWidth,fov=tall?44:38,d=tall?5.5:4.45;camera.fov=fov;camera.updateProjectionMatrix();
+  const half=Math.tan(fov*Math.PI/360)*d*camera.aspect,ox=tall?half*.46:half*.35,sway=Math.sin(time*.38)*.26;
+  camera.position.set(-ox+sway,tall?1.35:1.52+Math.sin(time*.27)*.05,26+d);camera.lookAt(-ox,tall?.95:1.06,26);
   if(heroDrag===null){heroYaw+=heroVel*dt;heroVel*=Math.pow(.08,dt)}
   if(hero){hero.rotation.y=heroYaw+(heroDrag===null?Math.sin(time*.45)*.09:0);hero.scale.set(1,1+Math.sin(time*2.2)*.007,1)}
   pRingB.rotation.z=time*.55;pRingA.material.opacity=.72+Math.sin(time*2.6)*.16;pBeam.material.opacity=.022+Math.sin(time*1.9)*.01;
@@ -1400,7 +1400,7 @@ addEventListener('mousemove',e=>{if(state!=='play'||touchMode)return;
   else if(e.buttons){if(drag)look(e.clientX-drag[0],e.clientY-drag[1],.005);drag=[e.clientX,e.clientY]}else drag=null});
 addEventListener('contextmenu',e=>e.preventDefault());
 // touch
-function enableTouch(){if(touchMode)return;touchMode=true;releasePointer();if(state==='play'){$('touch').classList.add('on');applyLayout()}}
+function enableTouch(){if(touchMode)return;touchMode=true;releasePointer();if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});if(state==='play'){$('touch').classList.add('on');applyLayout()}}
 if(matchMedia('(pointer:coarse)').matches)enableTouch();
 addEventListener('touchstart',enableTouch,{passive:true,capture:true});
 let stickId=null,lookId=null,fireId=null,stickO,lookO,fireO;const stick=$('stick'),knob=stick.firstElementChild,pad=$('touch');
