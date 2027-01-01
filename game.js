@@ -136,16 +136,21 @@ for(const[m,r]of[[M.steel,.34],[M.black,.5],[M.drone,.32]]){m.roughnessMap=wearM
 for(const m of[M.ground,M.brick,M.crate,M.concrete,M.city,M.soldier,M.rusher,M.sniper,M.sleeve,M.glove,M.skin,M.wood])m.envMapIntensity=.35;
 /* ---------- uniform, face and weapon skins ---------- */
 function camoDraw2(cols,digital){return(g,w)=>{g.fillStyle=cols[0];g.fillRect(0,0,w,w);
-  for(let c=1;c<cols.length;c++){g.fillStyle=cols[c];for(let i=0;i<(digital?95:38);i++){const x=Math.random()*w,y=Math.random()*w;
+  for(let c=1;c<cols.length;c++){g.fillStyle=cols[c];for(let i=0;i<(digital?115:46);i++){const x=Math.random()*w,y=Math.random()*w;
     for(const ox of[-w,0,w])for(const oy of[-w,0,w]){if(digital){for(let j=0;j<5;j++){const k=((j*37+i*13)%5-2)*8,l=((j*53+i*7)%5-2)*8;g.fillRect((x+ox+k&~7),(y+oy+l&~7),16,8)}}
-      else{g.beginPath();for(let a=0;a<9;a++){const an=a/9*6.283,rr=(12+((i*31+a*17)%19))*(a%2?1:.6);g.lineTo(x+ox+Math.cos(an)*rr*1.5,y+oy+Math.sin(an)*rr*.8)}g.fill()}}}}
-  g.fillStyle='rgba(0,0,0,.09)';for(let i=0;i<w;i+=3){g.fillRect(i,0,1,w);g.fillRect(0,i,w,1)}noise(g,w,2500,.13)}}
-function dress(mat,cols,digital,metal=0){const t=canvasTex(256,camoDraw2(cols,digital),1.5,1.5);mat.map=t;mat.color.set(0xffffff);mat.normalMap=normalTex(t,1.6);mat.normalScale.set(.6,.6);mat.metalness=metal;mat.roughness=metal?.55:.9}
-dress(M.soldier,['#6b7045','#48522f','#2e3320','#7d6a45']);
-dress(M.sleeve,['#6b7045','#48522f','#2e3320','#7d6a45']);
-dress(M.rusher,['#7c2e24','#4e1712','#241210','#8f4a32']);
-dress(M.heavy,['#6a747e','#454e58','#2a3038','#8a949c'],true,.35);
-dress(M.sniper,['#b09a70','#8d7650','#6a5636','#c8b48a']);
+      else{g.beginPath();for(let a=0;a<9;a++){const an=a/9*6.283,rr=(10+((i*31+a*17)%18))*(a%2?1:.6);g.lineTo(x+ox+Math.cos(an)*rr*1.45,y+oy+Math.sin(an)*rr*.82)}g.fill()}}}}
+  g.fillStyle='rgba(0,0,0,.14)';for(let i=0;i<w;i+=4){g.fillRect(i,0,1,w);g.fillRect(0,i,w,1)}
+  g.fillStyle='rgba(255,255,255,.06)';for(let i=2;i<w;i+=4){g.fillRect(i,0,1,w);g.fillRect(0,i,w,1)}
+  noise(g,w,3200,.14)}}
+function dress(mat,cols,digital,metal=0){const t=canvasTex(256,camoDraw2(cols,digital),1.5,1.5);mat.map=t;mat.color.set(0xffffff);mat.normalMap=normalTex(t,2.1);mat.normalScale.set(.75,.75);mat.metalness=metal;mat.roughness=metal?.42:.82;mat.needsUpdate=true}
+const gripTex=canvasTex(128,(g,w)=>{g.fillStyle='#1f2328';g.fillRect(0,0,w,w);g.strokeStyle='rgba(255,255,255,.09)';g.lineWidth=2;for(let i=-w;i<w*2;i+=8){g.beginPath();g.moveTo(i,0);g.lineTo(i+w,w);g.stroke();g.beginPath();g.moveTo(i,w);g.lineTo(i+w,0);g.stroke()}noise(g,w,900,.18)});
+M.gunGrip.map=gripTex;M.gunGrip.normalMap=normalTex(gripTex,2.2);M.gunGrip.roughness=.68;M.gunGrip.metalness=.2;M.gunGrip.color.set(0xffffff);M.gunGrip.needsUpdate=true;
+M.steel.color.set(0x7d8896);M.steel.metalness=.9;M.steel.needsUpdate=true;
+dress(M.soldier,['#3f4b32','#26301d','#161b12','#736341'],true);
+dress(M.sleeve,['#3f4b32','#26301d','#161b12','#736341'],true);
+dress(M.rusher,['#5e1a18','#2a0c0c','#140909','#c83b2b'],true);
+dress(M.heavy,['#3b4654','#202730','#5d6b7c','#d4892a'],true,.45);
+dress(M.sniper,['#9e885f','#6f5c3e','#3e3424','#c7b286'],false);
 function faceDraw(tone,hair){return(g,w,hh)=>{}}
 function faceTex([base,shade,lip],hair){
   const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,512,256);
@@ -192,16 +197,16 @@ gl_FragColor=vec4(c,1.);}`}));
 scene.add(sky);
 
 const SECTORS=[
- ['DAWN OUTPOST',0x4f7fc4,0xf0b98a,0xffd2a0,1.7,.65,[18,14,30],0xffffff,null],
- ['DUST BOWL',0x7f9fc0,0xd9b27c,0xffe2b0,1.9,.6,[30,34,10],0xf0cfa0,'dust'],
- ['STEEL YARD',0x46586e,0x9aa8b4,0xdde6ef,1.2,.75,[-20,30,18],0xc8d0d8,null],
- ['RAIN DOCKS',0x222c3a,0x566473,0xa8bdd4,.9,.7,[-15,28,-20],0x8d9aaa,'rain'],
- ['BLOOD SUNSET',0x2c2355,0xe8643c,0xff9050,1.7,.5,[34,11,-14],0xe0b0a0,null],
- ['FROZEN FRONT',0x6f94bc,0xd6e2ee,0xf0f6ff,1.4,.8,[12,24,28],0xeaf2ff,'snow'],
- ['MIDNIGHT RAID',0x02040c,0x17233c,0x9ab4ff,.75,.55,[-20,30,10],0x9098b0,null],
- ['TOXIC ZONE',0x14281c,0x7f9a4a,0xd0f090,1.1,.6,[18,22,-25],0xb0c090,'dust'],
- ['ASH STORM',0x1c1718,0x7a5a4e,0xffb088,1.0,.55,[-28,18,-12],0x9a8a85,'ash'],
- ['THE CITADEL',0x070008,0x55101a,0xff6a58,1.15,.55,[10,26,-30],0xa89090,'ash'],
+ ['SOLAR BAZAAR',0x4682cc,0xf2c288,0xffdca8,1.55,.65,[18,16,28],0xf5e2c4,null],
+ ['CARGO TERMINAL',0x6c8eb2,0xd8b282,0xffe4b8,1.65,.62,[28,30,12],0xe0c49a,'dust'],
+ ['CYBER FOUNDRY',0x364a60,0x8ea0b2,0xd8e8f8,1.25,.72,[-22,28,16],0xbccad6,null],
+ ['MONSOON PIER',0x182536,0x4a5e72,0xa6c4e2,.95,.72,[-16,26,-20],0x8598ac,'rain'],
+ ['CRIMSON CANYON',0x2c1c52,0xeb6238,0xff9452,1.6,.52,[34,12,-14],0xe2a898,null],
+ ['GLACIER BASE',0x6a96c6,0xd6e6f4,0xf4faff,1.35,.78,[14,26,28],0xe8f4ff,'snow'],
+ ['NEON ALLEY',0x040714,0x142648,0x8ec0ff,.88,.6,[-22,30,12],0x8fa4c2,null],
+ ['BIO LAB 09',0x10281c,0x6e9a4c,0xcbf590,1.1,.64,[18,22,-25],0xa8c28c,'dust'],
+ ['EMBER RUINS',0x221414,0x805246,0xffad7c,1.05,.58,[-28,18,-12],0x9e847c,'ash'],
+ ['OMEGA CITADEL',0x0a000a,0x5a0f1d,0xff6254,1.15,.58,[12,26,-30],0xb08a8c,'ash'],
 ];
 const NIGHT=[0,0,0,0,0,0,1,0,0,1];
 
@@ -515,28 +520,97 @@ function buildArena(level){
   for(let i=0;i<20;i++){const a=i/20*Math.PI*2, R=rr(58,85), w=rr(7,15), h=rr(9,30), b=block(Math.cos(a)*R,Math.sin(a)*R,w,h,w,M.city,9,false);b.castShadow=false;
     if(0)for(let j=0;j<6;j++){const win=mesh(G.box,LAMP,.5,.8,.1,0,0,0,world,false);const ang=Math.atan2(-b.position.z,-b.position.x);
       win.position.set(b.position.x+Math.cos(ang)*(w/2+.1)+rr(-w/3,w/3)*Math.sin(ang),rr(7,h),b.position.z+Math.sin(ang)*(w/2+.1)-rr(-w/3,w/3)*Math.cos(ang));win.rotation.y=Math.PI/2-ang}}
-  // cover
-  const boss=level%10===0, placed=[];
-  const free=(x,z,rad)=>Math.hypot(x,z-26)>9&&!(boss&&Math.hypot(x,z+12)<11)&&placed.every(p=>Math.hypot(p[0]-x,p[1]-z)>p[2]+rad+1.6);
-  const want=boss?9:18;
-  for(let i=0,n=0;i<300&&n<want;i++){
-    const x=rr(-30,30), z=rr(-30,30), t=Math.floor(r()*6);
-    const rad=[4,2,3,1.5,2.6,3.2][t];if(!free(x,z,rad))continue;placed.push([x,z,rad]);n++;
-    const turn=r()<.5;
-    if(t===0){const mat=M.cont[Math.floor(r()*4)];block(x,z,turn?2.6:7,2.8,turn?7:2.6,mat,2.8);if(r()<.3)block(x,z,turn?2.6:5,2.6,turn?5:2.6,M.cont[Math.floor(r()*4)],2.6,false,4.1)}
-    else if(t===1){block(x,z,2,2,2,M.crate);block(x+2.05,z+rr(-.3,.3),1.4,1.4,1.4,M.crate);if(r()<.6)block(x,z,1.2,1.2,1.2,M.crate,0,false,2.6)}
-    else if(t===2){block(x,z,turn?.9:5,1.25,turn?5:.9,M.concrete,2)}
-    else if(t===4){ // sandbag wall
-      for(let row=0;row<4;row++)for(let k=0;k<6-(row&1);k++){const u=-1.75+k*.68+(row&1)*.34;const b=mesh(bagGeo,bag,turn?.27:.38,.17,turn?.38:.27,x+(turn?0:u),.15+row*.29,z+(turn?u:0),world);b.rotation.y=rand(-.12,.12)}
-      addSolid(x,z,turn?.6:4.1,turn?4.1:.6,1.2)}
-    else if(t===5){ // wrecked truck
-      const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=turn?Math.PI/2:0;world.add(g);
-      mesh(G.box,rust,2.6,.35,2.1,.9,.85,0,g);mesh(G.box,rust,.15,.85,2.1,2.15,1.35,0,g);for(const s of[-1,1])mesh(G.box,rust,2.6,.7,.12,.9,1.3,s*1,g);
-      mesh(G.box,rust,1.7,1.2,2.1,-1.35,1.45,0,g);mesh(G.box,M.black,.08,.55,1.8,-2.22,1.75,0,g);for(const s of[-1,1])mesh(G.box,M.black,.9,.5,.04,-1.3,1.75,s*1.06,g);mesh(G.box,M.black,.25,.3,2.2,-2.3,.85,0,g);
-      for(const a of[-1.45,1.3])for(const s of[-1,1]){const w=mesh(G.cyl,rubber,.55,.4,.55,a,.55,s*1.05,g);w.rotation.x=Math.PI/2;mesh(G.cyl,M.steel,.6,1.05,.6,0,0,0,w)}
-      addSolid(x,z,turn?2.3:4.8,turn?4.8:2.3,2.05)}
-    else{for(let k=0;k<3;k++){const bx=x+[0,1,.4][k], bz=z+[0,.3,1.1][k];const b=mesh(G.cyl,M.barrel,.48,1.3,.48,bx,.65,bz,world);
-      for(const y of[-.3,.3])mesh(G.cyl,M.black,1.05,.04,1.05,0,y,0,b);const s={x1:bx-.45,x2:bx+.45,z1:bz-.45,z2:bz+.45,h:1.3};solids.push(s);barrels.push({mesh:b,solid:s,hp:30,x:bx,z:bz,dead:false})}}
+  // ---- 10 handcrafted multiplayer & campaign map layouts ----
+  const boss=level%10===0;
+  const barrelAt=(bx,bz)=>{const b=mesh(G.cyl,M.barrel,.48,1.3,.48,bx,.65,bz,world);for(const y of[-.3,.3])mesh(G.cyl,M.black,1.05,.04,1.05,0,y,0,b);const s={x1:bx-.45,x2:bx+.45,z1:bz-.45,z2:bz+.45,h:1.3};solids.push(s);barrels.push({mesh:b,solid:s,hp:30,x:bx,z:bz,dead:false})};
+  const truckAt=(x,z,turn)=>{const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=turn?Math.PI/2:0;world.add(g);
+    mesh(G.box,rust,2.6,.35,2.1,.9,.85,0,g);mesh(G.box,rust,.15,.85,2.1,2.15,1.35,0,g);for(const s of[-1,1])mesh(G.box,rust,2.6,.7,.12,.9,1.3,s*1,g);
+    mesh(G.box,rust,1.7,1.2,2.1,-1.35,1.45,0,g);mesh(G.box,M.black,.08,.55,1.8,-2.22,1.75,0,g);for(const s of[-1,1])mesh(G.box,M.black,.9,.5,.04,-1.3,1.75,s*1.06,g);mesh(G.box,M.black,.25,.3,2.2,-2.3,.85,0,g);
+    for(const a of[-1.45,1.3])for(const s of[-1,1]){const w=mesh(G.cyl,rubber,.55,.4,.55,a,.55,s*1.05,g);w.rotation.x=Math.PI/2;mesh(G.cyl,M.steel,.6,1.05,.6,0,0,0,w)}
+    addSolid(x,z,turn?2.3:4.8,turn?4.8:2.3,2.05)};
+  const bagsAt=(x,z,turn)=>{for(let row=0;row<4;row++)for(let k=0;k<6-(row&1);k++){const u=-1.75+k*.68+(row&1)*.34;const b=mesh(bagGeo,bag,turn?.27:.38,.17,turn?.38:.27,x+(turn?0:u),.15+row*.29,z+(turn?u:0),world);b.rotation.y=rand(-.12,.12)}addSolid(x,z,turn?.6:4.1,turn?4.1:.6,1.2)};
+  const crates=(x,z,h2=false)=>{block(x,z,2,2,2,M.crate);block(x+2.05,z+.15,1.4,1.4,1.4,M.crate);if(h2)block(x,z,1.2,1.2,1.2,M.crate,0,false,2.6)};
+  const cont=(x,z,w,d,cIdx,dbl=false)=>{block(x,z,w,2.8,d,M.cont[cIdx&3],2.8);if(dbl)block(x,z,w*.88,2.5,d*.88,M.cont[(cIdx+1)&3],2.5,false,4.05)};
+  if(si===0){ // 1. SOLAR BAZAAR: market courtyard + 4 corner bastions + twin stalls
+    if(!boss){block(0,0,4.2,1.35,4.2,M.concrete,2);mesh(G.cyl,M.brick,1.1,4.8,1.1,0,2.4,0,world);addSolid(0,0,2.2,2.2,4.8);mesh(G.sph,glow(0xffb84d),.45,.45,.45,0,5.0,0,world,false)}
+    for(const sx of[-1,1])for(const sz of[-1,1]){
+      block(sx*18,sz*18,6,3.2,1.1,M.brick,3);block(sx*18,sz*15.2,1.1,3.2,5,M.brick,3);
+      bagsAt(sx*10,sz*7,false);crates(sx*25,sz*4,true);barrelAt(sx*12,sz*12);
+    }
+    cont(-13,0,2.6,7,3,false);cont(13,0,2.6,7,0,false);
+  }else if(si===1){ // 2. CARGO TERMINAL: classic 3-lane shipping yard
+    for(const sx of[-1,1]){
+      cont(sx*12,-14,2.8,8,0,true);cont(sx*12,4,2.8,8,1,false);
+      cont(sx*24,-4,2.8,9,2,true);cont(sx*24,14,2.8,7,3,false);
+      truckAt(sx*18,22,true);barrelAt(sx*7,-6);barrelAt(sx*18,-20);
+    }
+    if(!boss){cont(0,-4,8,2.8,3,false);crates(-4,12,false);crates(4,12,false)}
+    bagsAt(0,-20,false);
+  }else if(si===2){ // 3. CYBER FOUNDRY: twin turbine halls + blast shields + center core
+    for(const sx of[-1,1]){
+      block(sx*14,-10,2.2,4.2,10,M.concrete,2);block(sx*14,10,2.2,4.2,10,M.concrete,2);
+      block(sx*24,0,4,2.4,12,M.brick,3);
+      mesh(G.cyl,M.steel,1.6,5.5,1.6,sx*8,2.75,-18,world);addSolid(sx*8,-18,3.2,3.2,5.5);
+      mesh(G.cyl,EYE2,.45,1.2,1.65,sx*8,3.2,-18,world,false);
+      barrelAt(sx*6,0);barrelAt(sx*20,-16);
+    }
+    if(!boss){block(0,0,5,1.2,5,M.steel,2);block(0,0,1.8,4.6,1.8,M.black,2);mesh(G.sph,EYE2,.55,.55,.55,0,5.0,0,world,false)}
+    crates(-22,18,true);crates(22,-18,true);
+  }else if(si===3){ // 4. MONSOON PIER: wet harbor docks + twin warehouses + beacons
+    for(const sx of[-1,1]){
+      cont(sx*17,-14,10,3.2,1,true);cont(sx*17,6,10,3.2,2,false);
+      block(sx*6,-20,1.4,2.2,6,M.concrete,2);bagsAt(sx*10,14,false);
+      crates(sx*26,-2,true);barrelAt(sx*9,-8);barrelAt(sx*22,18);
+    }
+    if(!boss){truckAt(0,-2,false);block(0,12,6,1.3,1.2,M.concrete,2)}
+    mesh(G.cyl,M.steel,.9,11,.9,0,5.5,-30,world);mesh(G.sph,glow(0x88e8ff),.8,.8,.8,0,11.4,-30,world,false);addSolid(0,-30,1.8,1.8,11);
+  }else if(si===4){ // 5. CRIMSON CANYON: sniper mesas + crossroads bunker + convoy trucks
+    for(const sx of[-1,1])for(const sz of[-1,1]){
+      block(sx*20,sz*16,5.5,3.8,5.5,M.brick,3);
+      bagsAt(sx*9,sz*11,sx*sz>0);
+    }
+    truckAt(-11,-2,false);truckAt(11,2,false);
+    if(!boss){block(0,0,6,1.4,1.2,M.concrete,2);block(0,0,1.2,1.4,6,M.concrete,2)}
+    barrelAt(-15,10);barrelAt(15,-10);barrelAt(0,-20);crates(0,16,false);
+  }else if(si===5){ // 6. GLACIER BASE: arctic hex radar station + concrete bunkers
+    for(let i=0;i<6;i++){const a=i/6*Math.PI*2,px=Math.cos(a)*16,pz=Math.sin(a)*16;
+      block(px,pz,Math.abs(Math.cos(a))>.5?1.5:5,1.8,Math.abs(Math.cos(a))>.5?5:1.5,M.concrete,2);
+      if(i%2===0)barrelAt(Math.cos(a)*11,Math.sin(a)*11);
+    }
+    if(!boss){mesh(G.cyl,M.steel,2.4,2.8,2.4,0,1.4,0,world);addSolid(0,0,4.8,4.8,2.8);mesh(G.cone,M.concrete,3.4,1.4,3.4,0,3.5,0,world,false);mesh(G.sph,EYE2,.45,.45,.45,0,4.6,0,world,false)}
+    for(const sx of[-1,1]){cont(sx*25,-12,3,8,1,false);cont(sx*25,12,3,8,2,false);bagsAt(sx*10,21,false)}
+  }else if(si===6){ // 7. NEON ALLEY: midnight urban cross-streets + glowing towers
+    for(const sx of[-1,1])for(const sz of[-1,1]){
+      block(sx*15,sz*13,7,5.2,6,M.city,5);
+      mesh(G.box,sx>0?EYE2:glow(0xff4db8),7.2,.22,.22,sx*15,3.2,sz*13+(sz>0?-3.05:3.05),world,false);
+      barrelAt(sx*7,sz*7);crates(sx*24,sz*2,true);
+    }
+    if(!boss){block(0,0,3.4,1.3,3.4,M.concrete,2);bagsAt(-7,0,true);bagsAt(7,0,true)}
+    truckAt(0,-21,false);
+  }else if(si===7){ // 8. BIO LAB 09: quarantine containment rings + toxic barrels
+    for(const sx of[-1,1]){
+      block(sx*13,-12,8,2.6,1.4,M.concrete,2);block(sx*13,12,8,2.6,1.4,M.concrete,2);
+      cont(sx*23,0,3.2,9,2,true);
+      barrelAt(sx*8,-5);barrelAt(sx*8,5);barrelAt(sx*19,-18);barrelAt(sx*19,18);
+    }
+    if(!boss){mesh(G.cyl,glow(0x4eff7a),1.4,3.8,1.4,0,1.9,0,world,false);mesh(G.cyl,M.steel,1.7,.45,1.7,0,.22,0,world);mesh(G.cyl,M.steel,1.7,.45,1.7,0,3.85,0,world,false);addSolid(0,0,3.2,3.2,4.0)}
+    bagsAt(-18,-10,true);bagsAt(18,10,true);crates(0,18,false);
+  }else if(si===8){ // 9. EMBER RUINS: volcanic archway fortress + diagonal trenches
+    for(const sx of[-1,1]){
+      block(sx*11,-4,2.8,5.8,2.8,M.brick,3);block(sx*11,10,2.8,3.6,2.8,M.brick,3);
+      bagsAt(sx*16,-14,sx>0);bagsAt(sx*16,14,sx<0);
+      truckAt(sx*22,0,true);barrelAt(sx*6,12);barrelAt(sx*20,-20);
+    }
+    block(0,-4,24,1.6,2.8,M.brick,3,false,6.2); // broken stone archway
+    if(!boss){crates(-6,-18,true);crates(6,-18,true);block(0,-14,4,1.2,4,M.concrete,2)}
+  }else{ // 10. OMEGA CITADEL: grand crimson boss colosseum + 4 monolith pillars
+    for(const sx of[-1,1])for(const sz of[-1,1]){
+      block(sx*17,sz*17,3.2,8.5,3.2,M.black,3);
+      mesh(G.box,EYE,.35,6.5,.35,sx*15.3,4.2,sz*15.3,world,false);
+      bagsAt(sx*11,sz*22,false);barrelAt(sx*22,sz*10);
+    }
+    if(!boss){block(0,0,4.5,1.3,4.5,M.black,2);mesh(G.sph,EYE,.8,.8,.8,0,2.6,0,world,false)}
+    crates(-25,0,true);crates(25,0,true);
   }
   // painted lines, puddles, wire, watchtowers, mountains
   for(const s of[-1,1]){for(let k=-32;k<32;k+=4){mesh(G.box,paintY,.18,.012,2,s*4,.004,k+1,world,false).receiveShadow=true}mesh(G.box,paintY,60,.012,.14,0,.004,s*31,world,false).receiveShadow=true}
@@ -894,7 +968,7 @@ function droneModel(){const root=new THREE.Group(),rot=[];mesh(G.sph,M.drone,.36
   for(const x of[-1,1])for(const z of[-1,1]){mesh(G.box,M.black,.5,.04,.05,x*.34,0,z*.32,root).rotation.y=-x*z*.75;const r=mesh(G.box,M.steel,.5,.012,.045,x*.54,.1,z*.5,root);rot.push(r)}
   root.userData.rot=rot;return root}
 
-const BOSSES=['GATEKEEPER','SANDCRAWLER','IRON FOREMAN','TIDEBREAKER','CRIMSON HOWITZER','FROST TITAN','NIGHT STALKER','PLAGUE WALKER','CINDER COLOSSUS','THE OVERLORD'];
+const BOSSES=['IRON SENTINEL','DUNE BREAKER','CRANE TITAN','HARBOR REAPER','SUNSCORCH','PERMAFROST','PHANTOM CORE','VENOM MECH','ASH JUGGERNAUT','OMEGA OVERLORD'];
 function bossModel(tier){
   const root=new THREE.Group(),legs=[];
   const paint=std({map:camoTex,color:[0x6b7258,0xb08a50,0x66737f,0x2f5568,0x8e2a1e,0xa8c4d8,0x23252e,0x5d7a2a,0x8a6a5c,0x9c2a34][tier],metalness:.45,roughness:.42});
@@ -1627,7 +1701,12 @@ function createLocalRoom(){
     }catch{}
     if(ch)emit();
   };
-  if(bc)bc.onmessage=e=>{const m=e.data;if(!m||m.from===myId)return;handle(m.from,m.presence,m.type==='bye')};
+  if(bc)bc.onmessage=e=>{const m=e.data;if(!m||m.from===myId)return;
+    if(m.type==='inv'){if(m.to===String(save.ftag||'').toUpperCase()&&window.onLobbyInvite)window.onLobbyInvite(m.info);return}
+    if(m.type==='chat'){if(window.onChatMsg)window.onChatMsg(m.ch,m.payload);return}
+    handle(m.from,m.presence,m.type==='bye')};
+  window.sendLobbyInvite=(toTag,info)=>{if(bc&&toTag)try{bc.postMessage({type:'inv',from:myId,to:toTag,info})}catch{}};
+  window.sendChatMsg=(ch,payload)=>{if(bc&&ch&&payload)try{bc.postMessage({type:'chat',from:myId,ch,payload})}catch{}};
   const onStorage=e=>{
     if(!e.key||!e.key.startsWith(LS_PREFIX))return;
     const id=e.key.slice(LS_PREFIX.length);if(id===myId)return;
@@ -1685,7 +1764,7 @@ function createMqttRoom(url){
           window.sendChatMsg=(ch,payload)=>{if(ch&&payload)sendRaw(mqPub(MP_BASE+ch,JSON.stringify(payload),false))};
           setTimeout(()=>sendRaw(mqPub(whoTopic,'1',false)),120);
           pingT=setInterval(()=>sendRaw(new Uint8Array([0xc0,0])),18000);
-          hbT=setInterval(()=>{if(myPres.g||myPres.ft)pubPres(false)},2000);
+          hbT=setInterval(()=>{if(myPres.g||myPres.ft)pubPres(false)},4000);
           sweepT=setInterval(()=>{const now=Date.now();let ch=false;for(const[id,t]of seen)if(now-t>9000){seen.delete(id);map.delete(id);ch=true}if(ch)emit()},2500);
           addEventListener('beforeunload',onUnload);addEventListener('pagehide',onUnload);
           if(!settled){settled=true;netCleanup=()=>{onUnload();closeAll();try{ws.close()}catch{}};resolve({
@@ -1701,7 +1780,7 @@ function createMqttRoom(url){
         }else if(type===3){ // PUBLISH
           const tl=(body[0]<<8)|body[1],topic=mqDec.decode(body.subarray(2,2+tl)),text=mqDec.decode(body.subarray(2+tl));
           if(topic===whoTopic){if(myPres.g||myPres.ft)pubPres(false);return}
-          if(topic.startsWith(MP_BASE+'inv/')){const tg=topic.slice((MP_BASE+'inv/').length);if(tg===String(save.ftag||'').toUpperCase()&&text&&window.onLobbyInvite){try{window.onLobbyInvite(JSON.parse(text))}catch{}}return}
+          if(topic.startsWith(MP_BASE+'inv/')){const tg=topic.slice((MP_BASE+'inv/').length).toUpperCase();if(tg===String(save.ftag||'').toUpperCase()&&text&&window.onLobbyInvite){try{window.onLobbyInvite(JSON.parse(text))}catch{}}return}
           if((topic.startsWith(MP_BASE+'chat/')||topic.startsWith(MP_BASE+'dm/'))&&text&&window.onChatMsg){try{window.onChatMsg(topic.slice(MP_BASE.length),JSON.parse(text))}catch{}return}
           if(!topic.startsWith(MP_BASE+'p/'))return;
           const id=topic.slice((MP_BASE+'p/').length);if(!id||id===myId)return;
@@ -2041,8 +2120,8 @@ function applyArt(){
   bgTex=new THREE.Texture(artImg.bg);bgTex.encoding=THREE.sRGBEncoding;bgTex.minFilter=THREE.LinearFilter;bgTex.generateMipmaps=false;bgTex.needsUpdate=true;
   groundArt=artTexture(artImg.ground,512,18,18);M.ground.map=groundArt;M.ground.normalMap=null;M.ground.userData={};pbr(M.ground,SURF.ground);GS.art={map:groundArt,n:M.ground.normalMap,orm:M.ground.userData.orm};
   M.brick.map=artTexture(artImg.wall,512,1,1);M.brick.color.set(0xffffff);pbr(M.brick,SURF.wall);
-  cloth(M.soldier);cloth(M.rusher,'#8a352a');cloth(M.heavy,'#6b7783');cloth(M.sniper,'#b39c70');
-  OPS.forEach((o,i)=>cloth(opCloth[i],i?o.cols[0]:null));applyOp();
+  // Keep crisp multi-tone procedural tactical camo for characters, operators & enemies instead of flat monochrome tints!
+  applyOp();
   const k=SKINS[SKINS.length-1];k.tex=artTexture(artImg.skin,512,2,2);k.swatch=k.tex.image.toDataURL('image/jpeg',.8);
   applySkin();ICONS.splice(0,ICONS.length,...renderIcons());slotKey='';PORTRAITS=null;
   buildArena(level>1&&state!=='menu'?level:Math.min(100,net.lv>1&&net.game?net.lv:save.unlocked));
