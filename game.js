@@ -1680,7 +1680,8 @@ function createMqttRoom(url){
         if(type===2){ // CONNACK
           if(body[1]!==0){try{ws.close()}catch{}closeAll();return}
           clearTimeout(timer);
-          sendRaw(mqSub(1,[MP_BASE+'p/+',whoTopic]));
+          sendRaw(mqSub(1,[MP_BASE+'p/+',whoTopic,MP_BASE+'inv/+']));
+          window.sendLobbyInvite=(toTag,info)=>{if(toTag)sendRaw(mqPub(MP_BASE+'inv/'+toTag,JSON.stringify(info),false))};
           setTimeout(()=>sendRaw(mqPub(whoTopic,'1',false)),120);
           pingT=setInterval(()=>sendRaw(new Uint8Array([0xc0,0])),18000);
           hbT=setInterval(()=>{if(myPres.g||myPres.ft)pubPres(false)},2000);
@@ -1699,6 +1700,7 @@ function createMqttRoom(url){
         }else if(type===3){ // PUBLISH
           const tl=(body[0]<<8)|body[1],topic=mqDec.decode(body.subarray(2,2+tl)),text=mqDec.decode(body.subarray(2+tl));
           if(topic===whoTopic){if(myPres.g||myPres.ft)pubPres(false);return}
+          if(topic.startsWith(MP_BASE+'inv/')){const tg=topic.slice((MP_BASE+'inv/').length);if(tg===String(save.ftag||'').toUpperCase()&&text&&window.onLobbyInvite){try{window.onLobbyInvite(JSON.parse(text))}catch{}}return}
           if(!topic.startsWith(MP_BASE+'p/'))return;
           const id=topic.slice((MP_BASE+'p/').length);if(!id||id===myId)return;
           if(!text){if(map.delete(id)){seen.delete(id);emit()}return}
