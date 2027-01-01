@@ -323,7 +323,44 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
 #accProfEdit button{min-width:0;padding:9px 16px;font-size:13px}
 #accMsg{font-size:13px;min-height:18px;color:var(--emerald)}
 #frResult{width:100%;display:none;flex-direction:column;gap:7px}
-#bCopyInvite{background:linear-gradient(125deg,#1d87a8,#0f4868);border-color:#68e5ff;min-width:0;padding:8px 18px;font-size:13px}
+#bCopyInvite{background:linear-gradient(125deg,#1d87a8,#0f4868);border-color:#68e5ff;min-width:0;padding:8px 16px;font-size:12px}
+#mpCodeRow{display:flex;gap:8px;width:100%;align-items:center;justify-content:center}
+#mpCodeInput{
+  flex:1;min-width:0;max-width:220px;font:700 17px var(--disp);letter-spacing:.22em;text-transform:uppercase;text-align:center;color:#fff;
+  background:rgba(6,10,16,.9);border:1px solid rgba(56,226,255,.45);padding:8px 10px;clip-path:var(--cut-sm);
+  -webkit-user-select:text;user-select:text;outline:none;
+}
+#mpCodeInput:focus{border-color:var(--amber)}
+#mpCodeRow button{min-width:0;padding:9px 18px;font-size:13px}
+#mpCodeBox{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;
+  padding:9px 14px;background:rgba(28,18,8,.78);border:1px solid var(--line-strong);clip-path:var(--cut-sm);
+}
+#mpCodeBox b{font-family:var(--disp);font-size:24px;letter-spacing:.24em;color:var(--amber-hot)}
+#mpCodeBox button{min-width:0;padding:7px 14px;font-size:12px}
+#mpOnlineWrap{display:none;flex-direction:column;gap:6px;width:100%}
+#mpOnlineFriends{display:flex;flex-direction:column;gap:6px;width:100%;max-height:160px;overflow:auto}
+#mpOnlineFriends button{min-width:0;padding:6px 14px;font-size:12px;background:linear-gradient(125deg,#1da7c4,#11557a);border-color:#68e5ff}
+.mpActions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%}
+#bFriends1{position:relative}
+#frBadge,#frMpBadge{
+  display:none;position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;
+  border-radius:99px;background:var(--crimson);color:#fff;font:700 11px var(--disp);line-height:18px;
+  text-align:center;box-shadow:0 0 10px rgba(255,71,62,.8);
+}
+#frMpBadge{position:static;display:none;margin-left:6px}
+#bFrAccept{background:linear-gradient(125deg,#1ec273,#11804b);border-color:#6effb5}
+#bFrDecline,.btnDecline{background:linear-gradient(150deg,rgba(120,24,24,.9),rgba(56,12,12,.92));border-color:rgba(255,95,85,.6)}
+#inviteToast{
+  position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:50;display:none;
+  align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;max-width:92vw;
+  background:linear-gradient(145deg,rgba(12,26,38,.96),rgba(8,14,22,.96));
+  border:1.5px solid var(--cyan);border-left:4px solid var(--amber);padding:12px 16px;clip-path:var(--cut);
+  box-shadow:0 14px 40px rgba(0,0,0,.7),0 0 24px rgba(56,226,255,.28);
+}
+#inviteToast b{font-family:var(--disp);font-size:15px;letter-spacing:.08em;color:#fff}
+#inviteToast small{display:block;font-size:12px;letter-spacing:.12em;color:var(--amber-hot)}
+#inviteToast button{min-width:0;padding:7px 16px;font-size:12px}
 
 .topbar{position:absolute;top:14px;right:18px;display:flex;gap:8px;align-items:stretch}
 .chip{
@@ -563,7 +600,7 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
     <div id="diff"><span>ENEMY STRENGTH</span><button data-d="easy">EASY</button><button data-d="normal">NORMAL</button><button data-d="hard">HARD</button></div>
     <div class="tiles">
       <button class="alt" id="bShop1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h13V6h3v2h2v4h-7l-1 2h-2l1 5H8l-1-5H3z"/></svg><span>ARMORY</span></button>
-      <button class="alt" id="bFriends1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm7-1a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-3.3 3.1-6 7-6s7 2.7 7 6v1H2zm15 1v-1c0-1.6-.6-3.1-1.6-4.3.5-.1 1-.2 1.6-.2 2.8 0 5 1.8 5 4v1.5z"/></svg><span>FRIENDS</span></button>
+      <button class="alt" id="bFriends1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm7-1a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-3.3 3.1-6 7-6s7 2.7 7 6v1H2zm15 1v-1c0-1.6-.6-3.1-1.6-4.3.5-.1 1-.2 1.6-.2 2.8 0 5 1.8 5 4v1.5z"/></svg><span>FRIENDS</span><i id="frBadge"></i></button>
       <button class="alt" id="bSelect"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h2v2h12l-3 4 3 4H7v8H5z"/></svg><span>LEVELS</span></button>
       <button class="alt" id="bSet1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.5 3 2 1 2.7-1.5 2 3.5-2.4 1.8v2.4l2.4 1.8-2 3.5L16.500 16l-2 1-.5 3h-4l-.5-3-2-1-2.700 1.500-2-3.500 2.400-1.800v-2.4L2.800 8l2-3.5L7.500 6l2-1zM12 8.5a3.5 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z"/></svg><span>SETTINGS</span></button>
     </div>
@@ -640,18 +677,28 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
   <p id="mpStatus" role="status"></p>
   <div id="mpFind">
     <label>YOUR NAME <input id="mpName" maxlength="12" autocomplete="off" spellcheck="false"></label>
+    <div id="mpCodeRow">
+      <input id="mpCodeInput" placeholder="ROOM CODE" maxlength="6" autocomplete="off" spellcheck="false" aria-label="Room code">
+      <button id="bMpJoinCode">JOIN CODE</button>
+    </div>
     <div class="row2"><button id="bHostDm">NEW DEATHMATCH</button><button id="bHostCo">NEW CO-OP</button></div>
-    <button class="alt" id="bFriendsMp" style="min-width:0;padding:8px 18px;font-size:13px">FRIENDS &amp; JOIN</button>
+    <button class="alt" id="bFriendsMp" style="min-width:0;padding:8px 18px;font-size:13px">FRIENDS &amp; REQUESTS<i id="frMpBadge"></i></button>
     <h3>OPEN GAMES</h3>
     <div id="mpGames" class="mplist"></div>
   </div>
   <div id="mpSquad">
+    <div id="mpCodeBox"><div><small style="display:block;font-size:10px;letter-spacing:.18em;color:var(--muted)">ROOM CODE</small><b id="mpRoomCode">----</b></div><div class="frActs"><button class="alt" id="bCopyCode">COPY CODE</button><button id="bCopyInvite">COPY LINK</button></div></div>
     <div id="mpPlayers" class="mplist"></div>
-    <button id="bCopyInvite">COPY INVITE LINK</button>
+    <div id="mpOnlineWrap"><h3>INVITE ONLINE FRIENDS</h3><div id="mpOnlineFriends"></div></div>
     <div id="mpPick"><button class="alt" id="mpPrev" aria-label="Previous">&#9664;</button><b id="mpMap"></b><button class="alt" id="mpNext" aria-label="Next">&#9654;</button></div>
     <button id="mpStart">START MATCH</button>
   </div>
   <button class="alt" id="mpBack">BACK</button>
+</div>
+
+<div id="inviteToast" role="alert">
+  <div><b id="invFrom"></b><small id="invMeta"></small></div>
+  <div class="frActs"><button id="bInvJoin">JOIN</button><button class="btnDecline" id="bInvDecline">DECLINE</button></div>
 </div>
 
 <div class="screen" id="account">
@@ -721,8 +768,8 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="firebase-config.js?v=6"></script>
-<script src="game.js?v=6"></script>
-<script src="social.js?v=6"></script>
+<script src="firebase-config.js?v=7"></script>
+<script src="game.js?v=7"></script>
+<script src="social.js?v=7"></script>
 </body>
 </html>
