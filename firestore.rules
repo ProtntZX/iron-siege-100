@@ -13,7 +13,7 @@ service cloud.firestore {
     //   - uid: string (required, immutable, == path {uid}, 1-128 chars)
     //   - email: string | null (optional, valid email <= 254 chars or "", matches auth token email when present)
     //   - displayName: string (required, 1-40 chars)
-    //   - photoURL: string | null (optional, http/https URL <= 500 chars or "")
+    //   - photoURL: string | null (optional, http/https URL <= 500 chars, safe jpeg/webp/png base64 data URL <= 25000 chars, or "")
     //   - tag: string (required, 4-12 chars, [A-Za-z0-9_-])
     //   - profileDone: bool (optional)
     //   - updatedAt: timestamp | number (required, recent timestamp or epoch ms within skew window)
@@ -40,7 +40,7 @@ service cloud.firestore {
     //   - uid: string (required, immutable, == request.auth.uid, 1-128 chars)
     //   - name: string (required, 1-24 chars)
     //   - tag: string (required, immutable, == path {tag}, 4-12 chars, [A-Za-z0-9_-])
-    //   - photoURL: string | null (optional, http/https URL <= 500 chars or "")
+    //   - photoURL: string | null (optional, http/https URL <= 500 chars, safe jpeg/webp/png base64 data URL <= 25000 chars, or "")
     //
     // Collection: /usernames/{uname}
     // Document ID: Lowercase username (2-24 chars, [a-z0-9_.-])
@@ -51,7 +51,7 @@ service cloud.firestore {
     //   - name: string (required, 2-24 chars)
     //   - uname: string (required, immutable, == path {uname}, 2-24 chars, [a-z0-9_.-])
     //   - tag: string (required, 4-12 chars, [A-Za-z0-9_-])
-    //   - photoURL: string | null (optional, http/https URL <= 500 chars or "")
+    //   - photoURL: string | null (optional, http/https URL <= 500 chars, safe jpeg/webp/png base64 data URL <= 25000 chars, or "")
     //
     // Subcollection: /users/{uid}/friends/{friendUid}
     // Document ID: Friend's Firebase Auth UID (!= {uid})
@@ -62,7 +62,7 @@ service cloud.firestore {
     //   - uid: string (required, immutable, == path {friendUid}, 1-128 chars)
     //   - name: string (required, 1-24 chars)
     //   - tag: string (required, 4-12 chars, [A-Za-z0-9_-])
-    //   - photoURL: string | null (optional, http/https URL <= 500 chars or "")
+    //   - photoURL: string | null (optional, http/https URL <= 500 chars, safe jpeg/webp/png base64 data URL <= 25000 chars, or "")
     //   - addedAt: timestamp | number (required, immutable on update, recent on create)
     //
     // Subcollection: /friendRequests/{toUid}/incoming/{fromUid}
@@ -74,7 +74,7 @@ service cloud.firestore {
     //   - fromUid: string (required, == path {fromUid}, 1-128 chars)
     //   - fromName: string (required, 1-24 chars)
     //   - fromTag: string (required, 4-12 chars, [A-Za-z0-9_-])
-    //   - fromPhoto: string | null (optional, http/https URL <= 500 chars or "")
+    //   - fromPhoto: string | null (optional, http/https URL <= 500 chars, safe jpeg/webp/png base64 data URL <= 25000 chars, or "")
     //   - createdAt: timestamp | number (required, recent timestamp or epoch ms)
     //
     // ===============================================================
@@ -147,10 +147,12 @@ service cloud.firestore {
       return !(field in data) ||
              data[field] == null ||
              (data[field] is string &&
-              data[field].size() <= 500 &&
               (data[field].size() == 0 ||
-               data[field].matches("^https://.*") ||
-               data[field].matches("^http://.*")));
+               (data[field].size() <= 500 &&
+                (data[field].matches("^https://.*") ||
+                 data[field].matches("^http://.*"))) ||
+               (data[field].size() <= 25000 &&
+                data[field].matches("^data:image/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$"))));
     }
 
     function isValidTimestampOrNumber(val) {
