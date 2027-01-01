@@ -760,7 +760,18 @@ function initAudio(){try{if(!ac){ac=new(window.AudioContext||window.webkitAudioC
 function sNoise(dur,freq,vol,type='lowpass'){if(!ac)return;const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type=type;f.frequency.setValueAtTime(freq,t);f.frequency.exponentialRampToValueAtTime(Math.max(60,freq*.15),t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f);f.connect(g);g.connect(fxBus);s.start(t,Math.random()*.5,dur)}
 function sTone(f1,f2,dur,vol,type='sine'){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(fxBus);o.start(t);o.stop(t+dur)}
 /* ---------- real recorded CC0 firearm sound pack (sfx/*.mp3) ---------- */
-const REAL_SFX=['gun0','gun1','gun2','gun3','gun4','gun5','gun6','boom','dry','rel_ar','rel_sg','rel_sr','rel_rl'];
+const REAL_SFX=['gun0','gun1','gun2','gun3','gun4','gun5','gun6','boom','dry','rel_ar','rel_sg','rel_sr','rel_rl','ui_click'];
+const uiClickEl=new Audio('sfx/ui_click.mp3?v=20');uiClickEl.preload='auto';
+function playUiClick(){
+  if(save.set&&save.set.mute)return;
+  const vol=clamp((save.set?save.set.fxv:1)*.85,0,1);
+  if(ac&&bank.ui_click&&bank.ui_click.length){
+    const src=ac.createBufferSource(),g=ac.createGain();
+    src.buffer=bank.ui_click[0];g.gain.value=.85;src.connect(g);g.connect(fxBus);src.start(ac.currentTime);
+    return;
+  }
+  try{const a=uiClickEl.cloneNode();a.volume=vol;a.play().catch(()=>{})}catch{}
+}
 const sfxRaw={};
 const bank={};let verbIn=null,sfxLoading=false;
 // Preload raw MP3s immediately so first shot has zero delay!
@@ -1973,7 +1984,7 @@ function hud(){
 }
 
 /* ---------- screens & input ---------- */
-addEventListener('click',e=>{if(e.target.closest('.screen button')){initAudio()}},true);
+addEventListener('click',e=>{if(e.target.closest('.screen button,#chatToggle,#bChatClose,#bChatSend,#bInvJoin,#bInvDecline')){initAudio();playUiClick()}},true);
 function show(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);
   $('hud').classList.toggle('on',state==='play'&&!id||id===null);$('touch').classList.toggle('on',touchMode&&id===null);if(id===null)applyLayout();if(id)$('scope').style.display='none'}
 const canvas=$('game');
