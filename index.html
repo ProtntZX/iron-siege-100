@@ -352,12 +352,33 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
 #bFrAccept{background:linear-gradient(125deg,#1ec273,#11804b);border-color:#6effb5}
 #bFrDecline,.btnDecline{background:linear-gradient(150deg,rgba(120,24,24,.9),rgba(56,12,12,.92));border-color:rgba(255,95,85,.6)}
 #inviteToast{
-  position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:50;display:none;
-  align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;max-width:92vw;
-  background:linear-gradient(145deg,rgba(12,26,38,.96),rgba(8,14,22,.96));
-  border:1.5px solid var(--cyan);border-left:4px solid var(--amber);padding:12px 16px;clip-path:var(--cut);
-  box-shadow:0 14px 40px rgba(0,0,0,.7),0 0 24px rgba(56,226,255,.28);
+  position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:120;display:none;
+  align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;max-width:min(460px,94vw);
+  background:linear-gradient(145deg,rgba(12,26,38,.98),rgba(8,14,22,.98));
+  border:2px solid var(--amber);border-left:5px solid var(--cyan);padding:12px 18px;clip-path:var(--cut);
+  box-shadow:0 18px 46px rgba(0,0,0,.8),0 0 28px rgba(255,158,44,.38);animation:pulseGlow 1.8s infinite;
 }
+/* ===== FREE FIRE-STYLE QUICK FRIENDS BAR IN LOBBY ===== */
+#ffBar{
+  position:absolute;right:14px;top:64px;width:min(214px,30vw);display:flex;flex-direction:column;gap:5px;
+  background:linear-gradient(155deg,rgba(8,14,22,.86),rgba(5,9,15,.78));
+  border:1px solid rgba(56,226,255,.3);border-right:3px solid var(--amber);padding:8px;clip-path:var(--cut-sm);
+  max-height:calc(100vh - 245px);overflow:hidden;
+}
+#ffBarHead{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 2px 4px;border-bottom:1px solid rgba(160,205,225,.16)}
+#ffBarHead span{font-family:var(--disp);font-size:11px;letter-spacing:.16em;color:var(--cyan);font-weight:700}
+#ffBarHead button{min-width:0;padding:2px 7px;font-size:10px;letter-spacing:.08em;box-shadow:none}
+#ffList{display:flex;flex-direction:column;gap:4px;overflow-y:auto;max-height:190px}
+.ffRow{display:flex;align-items:center;gap:6px;padding:4px 6px;background:rgba(255,255,255,.04);border-left:2px solid var(--muted);clip-path:var(--cut-sm)}
+.ffRow.on{border-left-color:var(--emerald)}.ffRow.game{border-left-color:var(--amber)}
+.ffRow img{width:24px;height:24px;border-radius:50%;object-fit:cover;flex-shrink:0}
+.ffMeta{flex:1;min-width:0;text-align:left;line-height:1.1}
+.ffMeta b{display:block;font-family:var(--disp);font-size:11px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ffMeta small{font-size:9px;color:var(--muted);letter-spacing:.06em}
+.ffRow button{min-width:0;padding:3px 7px;font-size:11px;line-height:1;box-shadow:none}
+.ffEmpty{font-size:10px;color:var(--muted);padding:6px 2px;text-align:center}
+@media (max-height:520px){#ffBar{top:46px;right:8px;width:162px;padding:5px}#ffList{max-height:110px}}
+@media (orientation:portrait){#ffBar{top:52px;right:8px;width:41vw;padding:6px}#ffList{max-height:118px}}
 #inviteToast b{font-family:var(--disp);font-size:15px;letter-spacing:.08em;color:#fff}
 #inviteToast small{display:block;font-size:12px;letter-spacing:.12em;color:var(--amber-hot)}
 #inviteToast button{min-width:0;padding:7px 16px;font-size:12px}
@@ -655,6 +676,10 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
     <div class="chip"><small>SCORE</small><b id="mScore"></b></div>
     <div class="chip wide"><small>CAMPAIGN <em id="mProg"></em></small><i><u id="mBar"></u></i></div>
   </div>
+  <div id="ffBar">
+    <div id="ffBarHead"><span>SQUAD · ONLINE</span><button class="alt" id="bFfAdd">+ ADD</button></div>
+    <div id="ffList"></div>
+  </div>
   <div class="mission" id="mission"></div>
   <div class="hint">Drag to turn your soldier</div>
 </div>
@@ -832,8 +857,8 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
   </div>
 </div>
 
-<script src="firebase-config.js?v=9"></script>
-<script src="game.js?v=9"></script>
-<script src="social.js?v=9"></script>
+<script src="firebase-config.js?v=10"></script>
+<script src="game.js?v=10"></script>
+<script src="social.js?v=10"></script>
 </body>
 </html>
