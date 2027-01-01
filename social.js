@@ -536,7 +536,7 @@
       showToast(msg,'Added '+hit.name+' ('+hit.tag+')!',true);
     }
     save.friends.push({tag:hit.tag,name:hit.name,uid:hit.uid||null,photoURL:hit.photoURL||null});
-    persist();$('frInput').value='';fb.searchHit=null;frKey='';renderFriends();
+    persist();$('frInput').value='';fb.searchHit=null;frKey='';renderFriends();if(window.syncLobbySquad)window.syncLobbySquad();
   }
 
   async function acceptRequest(r){
@@ -551,7 +551,7 @@
         save.friends.push({tag:cleanTag(r.fromTag),name:cleanDisplay(r.fromName)||r.fromTag,uid:r.fromUid,photoURL:r.fromPhoto||null});persist();
       }
       showToast($('frMsg'),'Accepted '+ (cleanDisplay(r.fromName)||r.fromTag) +'!',true);
-      frKey='';mpFrKey='';renderFriends();renderMpSquadExtras();
+      frKey='';mpFrKey='';renderFriends();renderMpSquadExtras();if(window.syncLobbySquad)window.syncLobbySquad();
     }catch(e){showToast($('frMsg'),'Could not accept: '+(e.message||e),false)}
   }
 
@@ -812,7 +812,7 @@
 
   if($('bFfAdd'))$('bFfAdd').onclick=()=>{frFrom='menu';fb.searchHit=null;frKey='';renderFriends();show('friends')};
   setInterval(()=>{
-    if($('menu')&&$('menu').classList.contains('on'))renderFfBar();
+    if($('menu')&&$('menu').classList.contains('on')){renderFfBar();if(window.syncLobbySquad)window.syncLobbySquad()}
     if($('friends')&&$('friends').classList.contains('on'))renderFriends();
     if($('mp')&&$('mp').classList.contains('on'))renderMpSquadExtras();
     const tg=$('chatToggle');
@@ -821,7 +821,7 @@
   renderFfBar();
   setInterval(()=>{
     if(net&&net.room&&!net.game&&net.transport!=='none'){
-      net.room.presence({n:save.name,ft:save.ftag,on:1}).catch(()=>{});
+      net.room.presence({n:save.name,ft:save.ftag,on:1,op:typeof myOp==='function'?OPS.indexOf(myOp()):0}).catch(()=>{});
     }
   },4000);
 
