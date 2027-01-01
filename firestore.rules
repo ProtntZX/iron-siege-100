@@ -55,7 +55,11 @@ service cloud.firestore {
     //
     // Subcollection: /users/{uid}/friends/{friendUid}
     // Document ID: Friend's Firebase Auth UID (!= {uid})
-    // Access: Owner ({uid}) only (read, create, update, delete)
+    // Access:
+    //   - Read / Update: Owner ({uid}) only
+    //   - Create: Owner ({uid}), OR the friend ({friendUid}) accepting a real
+    //     incoming request at /friendRequests/{friendUid}/incoming/{uid}
+    //   - Delete: Owner ({uid}) OR the friend ({friendUid}) for mutual unfriend
     // Note: Does not require parent /users/{uid} exists() check to avoid extra read cost
     //       and allow friend writes before initial profile sync.
     // Fields:
@@ -64,6 +68,20 @@ service cloud.firestore {
     //   - tag: string (required, 4-12 chars, [A-Za-z0-9_-])
     //   - photoURL: string | null (optional, http/https URL <= 500 chars, safe jpeg/webp/png base64 data URL <= 25000 chars, or "")
     //   - addedAt: timestamp | number (required, immutable on update, recent on create)
+    //
+    // Subcollection: /users/{uid}/sentRequests/{toUid}
+    // Document ID: Recipient's Firebase Auth UID (!= {uid})
+    // Access:
+    //   - Read: Sender ({uid}) only
+    //   - Create: Sender ({uid}) only (when toUid != uid)
+    //   - Update: Denied (cancel and recreate instead)
+    //   - Delete: Sender ({uid}) to cancel, OR recipient ({toUid}) on accept/decline
+    // Fields:
+    //   - toUid: string (required, == path {toUid}, 1-128 chars)
+    //   - toName: string (required, 1-24 chars)
+    //   - toTag: string (required, 4-12 chars, [A-Za-z0-9_-])
+    //   - toPhoto: string | null (optional, http/https URL <= 500 chars, safe jpeg/webp/png base64 data URL <= 25000 chars, or "")
+    //   - createdAt: timestamp | number (required, recent timestamp or epoch ms)
     //
     // Subcollection: /friendRequests/{toUid}/incoming/{fromUid}
     // Document ID: Sender's Firebase Auth UID (!= {toUid})
@@ -292,6 +310,19 @@ service cloud.firestore {
              isValidRecentTime(data.createdAt);
     }
 
+    function isValidSentRequest(data, toUid) {
+      return hasOnlyAllowedFields(data, [
+               'toUid', 'toName', 'toTag', 'toPhoto', 'createdAt'
+             ]) &&
+             hasRequiredFields(data, ['toUid', 'toName', 'toTag', 'createdAt']) &&
+             isValidUid(data.toUid) &&
+             data.toUid == toUid &&
+             isValidString(data.toName, 1, 24) &&
+             isValidTag(data.toTag) &&
+             isValidOptionalPhotoUrl(data, 'toPhoto') &&
+             isValidRecentTime(data.createdAt);
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -306,18 +337,45 @@ service cloud.firestore {
                        areImmutableFieldsUnchanged(['uid']);
       allow delete: if isOwner(uid);
 
-      // 3. Player's private friends list (owner-only)
+      // 3. Player's mutual friends list
+      //    Owner ({uid}) can read, create, update, delete.
+      //    Friend ({friendUid} != {uid}) can:
+      //      - create their own entry ONLY if {uid} sent them a real incoming request
+      //      - delete their own entry (clean two-sided unfriend)
       match /friends/{friendUid} {
         allow read: if isOwner(uid);
-        allow create: if isOwner(uid) &&
-                         friendUid != uid &&
+        allow create: if friendUid != uid &&
                          isValidFriend(request.resource.data, friendUid) &&
-                         isValidRecentTime(request.resource.data.addedAt);
+                         isValidRecentTime(request.resource.data.addedAt) &&
+                         (isOwner(uid) ||
+                          (isAuthenticated() &&
+                           request.auth.uid == friendUid &&
+                           exists(/databases/$(database)/documents/friendRequests/$(request.auth.uid)/incoming/$(uid))));
         allow update: if isOwner(uid) &&
                          friendUid != uid &&
                          isValidFriend(request.resource.data, friendUid) &&
                          areImmutableFieldsUnchanged(['uid', 'addedAt']);
-        allow delete: if isOwner(uid);
+        allow delete: if isOwner(uid) ||
+                         (isAuthenticated() &&
+                          request.auth.uid == friendUid &&
+                          friendUid != uid);
+      }
+
+      // 3b. Sender's outgoing friend requests
+      //     Sender ({uid}) can read, create, and delete (cancel).
+      //     Recipient ({toUid} != {uid}) can delete (clear on accept/decline).
+      //     Updates are disallowed (cancel and recreate instead).
+      match /sentRequests/{toUid} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) &&
+                         toUid != uid &&
+                         isValidUid(toUid) &&
+                         isValidSentRequest(request.resource.data, toUid);
+        allow update: if false;
+        allow delete: if isOwner(uid) ||
+                         (isAuthenticated() &&
+                          request.auth.uid == toUid &&
+                          toUid != uid);
       }
     }
 
