@@ -361,6 +361,49 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
 #inviteToast b{font-family:var(--disp);font-size:15px;letter-spacing:.08em;color:#fff}
 #inviteToast small{display:block;font-size:12px;letter-spacing:.12em;color:var(--amber-hot)}
 #inviteToast button{min-width:0;padding:7px 16px;font-size:12px}
+/* ===== CHAT SYSTEM ===== */
+#chatToggle{
+  position:fixed;left:14px;bottom:14px;z-index:26;min-width:0;padding:8px 14px;font-size:12px;letter-spacing:.14em;
+  display:flex;align-items:center;gap:6px;background:rgba(10,18,28,.9);border-color:rgba(56,226,255,.45);
+}
+#chatToggle.inPlay{bottom:136px;padding:6px 11px;font-size:11px;opacity:.82}
+#chatBadge{
+  display:none;min-width:17px;height:17px;padding:0 5px;border-radius:99px;background:var(--crimson);
+  color:#fff;font:700 10px var(--disp);line-height:17px;text-align:center;
+}
+#chatBox{
+  position:fixed;left:14px;bottom:56px;z-index:45;width:min(350px,92vw);height:min(360px,62vh);
+  display:none;flex-direction:column;background:linear-gradient(155deg,rgba(8,14,22,.96),rgba(5,9,15,.95));
+  border:1px solid rgba(56,226,255,.42);border-left:3px solid var(--amber);clip-path:var(--cut);
+  box-shadow:0 16px 42px rgba(0,0,0,.72);overflow:hidden;
+}
+#chatBox.on{display:flex}
+#chatHead{display:flex;align-items:center;gap:5px;padding:7px 10px;background:rgba(16,28,40,.9);border-bottom:1px solid var(--line)}
+#chatHead button{min-width:0;padding:4px 9px;font-size:11px;letter-spacing:.1em;box-shadow:none}
+#chatHead button.on{background:linear-gradient(125deg,#ff9e2c,#c4440e);border-color:#ffca7a;color:#fff}
+#chatHead #bChatClose{margin-left:auto;padding:4px 8px}
+#chatTitle{font-family:var(--disp);font-size:11px;letter-spacing:.1em;color:var(--cyan);margin-left:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chatMsgs{
+  flex:1;overflow-y:auto;padding:8px 10px;display:flex;flex-direction:column;gap:6px;
+  touch-action:pan-y;-webkit-user-select:text;user-select:text;
+}
+.cMsg{display:flex;flex-direction:column;gap:1px;padding:5px 8px;background:rgba(255,255,255,.045);border-left:2px solid var(--cyan);clip-path:var(--cut-sm);text-align:left}
+.cMsg.me{border-left-color:var(--amber);background:rgba(255,158,44,.08)}
+.cMsg small{font-family:var(--disp);font-size:10px;letter-spacing:.1em;color:var(--cyan);display:flex;justify-content:space-between;gap:8px}
+.cMsg.me small{color:var(--amber-hot)}
+.cMsg span{font-size:13.5px;color:#edf4fa;word-break:break-word;line-height:1.3}
+.cEmpty{color:var(--muted);font-size:12px;text-align:center;margin:auto;padding:12px}
+#chatQuick{display:flex;gap:4px;padding:5px 8px;border-top:1px solid rgba(160,205,225,.14);overflow-x:auto}
+#chatQuick button{min-width:0;padding:4px 8px;font-size:10px;letter-spacing:.06em;box-shadow:none;white-space:nowrap}
+#chatForm{display:flex;gap:6px;padding:7px 8px;border-top:1px solid var(--line);background:rgba(6,10,16,.88)}
+#chatInput{
+  flex:1;min-width:0;background:rgba(12,20,30,.92);color:#fff;border:1px solid rgba(140,180,205,.35);
+  padding:7px 10px;font:600 13px var(--body);-webkit-user-select:text;user-select:text;outline:none;clip-path:var(--cut-sm);
+}
+#chatInput:focus{border-color:var(--cyan)}
+#chatForm button{min-width:0;padding:7px 14px;font-size:12px}
+@media (max-height:520px){#chatToggle{bottom:8px;left:10px;padding:5px 10px;font-size:10px}#chatToggle.inPlay{bottom:108px}#chatBox{bottom:44px;height:74vh}}
+@media (orientation:portrait){#chatToggle{left:10px;bottom:10px;padding:6px 11px;font-size:10px}#chatBox{left:10px;bottom:50px}}
 
 .topbar{position:absolute;top:14px;right:18px;display:flex;gap:8px;align-items:stretch}
 .chip{
@@ -768,8 +811,29 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="firebase-config.js?v=7"></script>
-<script src="game.js?v=7"></script>
-<script src="social.js?v=7"></script>
+<button class="alt" id="chatToggle" aria-label="Open chat">CHAT <i id="chatBadge"></i></button>
+<div id="chatBox" role="dialog" aria-label="Game chat">
+  <div id="chatHead">
+    <button class="alt on" data-ch="world">WORLD</button>
+    <button class="alt" data-ch="squad">SQUAD</button>
+    <span id="chatTitle"></span>
+    <button class="alt" id="bChatClose" aria-label="Close chat">✕</button>
+  </div>
+  <div id="chatMsgs"></div>
+  <div id="chatQuick">
+    <button class="alt" data-q="Ready!">Ready!</button>
+    <button class="alt" data-q="Join me!">Join me!</button>
+    <button class="alt" data-q="Come here!">Come here!</button>
+    <button class="alt" data-q="GG!">GG!</button>
+  </div>
+  <div id="chatForm">
+    <input id="chatInput" maxlength="160" placeholder="Type a message…" autocomplete="off" spellcheck="false" aria-label="Chat message">
+    <button id="bChatSend">SEND</button>
+  </div>
+</div>
+
+<script src="firebase-config.js?v=8"></script>
+<script src="game.js?v=8"></script>
+<script src="social.js?v=8"></script>
 </body>
 </html>
