@@ -9,7 +9,54 @@
 
   save.ftag=cleanTag(save.ftag)||genTag();
   save.friends=Array.isArray(save.friends)?save.friends:[];
+  save.pfp=typeof save.pfp==='string'?save.pfp:'';
   if(typeof persist==='function')persist();
+  const myPhoto=()=>save.pfp||(fb.user&&fb.user.photoURL)||null;
+  const safeImgUrl=u=>typeof u==='string'&&(/^(https?:\/\/)/i.test(u)||/^data:image\/(jpeg|webp|png);base64,/i.test(u))?u:'';
+
+  function resizeImageToDataUrl(img,size=96,quality=0.78){
+    const c=document.createElement('canvas');c.width=c.height=size;
+    const g=c.getContext('2d');
+    const sw=img.naturalWidth||img.width,sh=img.naturalHeight||img.height;
+    const side=Math.min(sw,sh),sx=(sw-side)/2,sy=(sh-side)/2;
+    g.fillStyle='#101824';g.fillRect(0,0,size,size);
+    g.drawImage(img,sx,sy,side,side,0,0,size,size);
+    let url=c.toDataURL('image/jpeg',quality);
+    if(url.length>22000)url=c.toDataURL('image/jpeg',0.58);
+    if(url.length>24000)url=c.toDataURL('image/jpeg',0.4);
+    return url;
+  }
+  async function setCustomPhoto(dataUrl){
+    const msg=$('accMsg');
+    if(dataUrl&&dataUrl.length>25000){showToast(msg,'Image too large — try a simpler photo.',false);return}
+    save.pfp=dataUrl||'';persist();renderAccount();
+    if(fb.user&&fb.db){
+      showToast(msg,'Saving avatar…',true);
+      await pushCloudSave(false);
+      if(fb.oldUname){
+        try{await fb.modF.setDoc(fb.modF.doc(fb.db,'usernames',fb.oldUname),{
+          uid:fb.user.uid,name:save.name,uname:fb.oldUname,tag:save.ftag,photoURL:myPhoto(),
+        })}catch{}
+      }
+      showToast(msg,dataUrl?'Profile picture updated!':'Reset to default photo.',true);
+    }else{
+      showToast(msg,dataUrl?'Avatar saved!':'Reset to default photo.',true);
+    }
+  }
+  function buildPresetAvatars(){
+    const box=$('accPresets');if(!box)return;
+    if(box.childElementCount)return;
+    const srcs=(typeof PORTRAITS!=='undefined'&&PORTRAITS)?PORTRAITS:(typeof renderPortraits==='function'?(PORTRAITS=renderPortraits()):[]);
+    srcs.forEach((src,idx)=>{
+      const im=document.createElement('img');im.src=src;im.alt='Avatar '+(idx+1);
+      im.onclick=()=>{
+        const tmp=new Image();
+        tmp.onload=()=>{setCustomPhoto(resizeImageToDataUrl(tmp,96,0.78));box.style.display='none'};
+        tmp.src=src;
+      };
+      box.appendChild(im);
+    });
+  }
 
   let fb={app:null,auth:null,db:null,modA:null,modF:null,user:null,ready:false,busy:false,note:'',requests:[],cloudTimer:null,oldUname:null,profileDone:false,searchHit:null};
   window.socialState=fb;
@@ -42,7 +89,8 @@
     if(btn&&txtEl){
       if(fb.user){
         txtEl.textContent=(save.name||fb.user.displayName||'PLAYER').slice(0,10).toUpperCase();
-        if(avEl&&fb.user.photoURL){avEl.src=fb.user.photoURL;avEl.style.display='block'}else if(avEl)avEl.style.display='none';
+        const curPic=safeImgUrl(myPhoto());
+        if(avEl&&curPic){avEl.src=curPic;avEl.style.display='block'}else if(avEl)avEl.style.display='none';
         btn.classList.add('signed');
       }else{
         txtEl.textContent='SIGN IN';
@@ -56,7 +104,7 @@
     $('accSignedIn').style.display=fb.user?'flex':'none';
     $('accSetupBox').style.display=!fb.user&&!cfg?'flex':'none';
     $('accStatus').textContent=fb.note||(fb.user
-      ?(fb.profileDone?'Profile active! Customize your username or copy your Profile Code to add friends.':'Welcome! Choose your custom username and click SAVE PROFILE to create your profile.')
+      ?(fb.profileDone?'Profile active! Customize your photo, username or copy your Profile Code to add friends.':'Welcome! Choose your custom username & profile pic, then click SAVE PROFILE.')
       :cfg?'Sign in with your Google / Gmail account to create your profile, save progress & add friends.'
       :'Paste your free Firebase web config below (or add it to firebase-config.js) to enable Gmail Sign-In.');
     $('bGoogleIn').disabled=fb.busy||!cfg;
@@ -67,8 +115,8 @@
       $('accProfTag').textContent=save.ftag;
       const inp=$('accNameInput');
       if(inp&&document.activeElement!==inp)inp.value=save.name||'';
-      const pic=$('accPic');
-      if(pic){if(fb.user.photoURL){pic.src=fb.user.photoURL;pic.style.display='block'}else pic.style.display='none'}
+      const pic=$('accPic'),ph=$('accPicPlaceholder'),curPic=safeImgUrl(myPhoto());
+      if(pic){if(curPic){pic.src=curPic;pic.style.display='block';if(ph)ph.style.display='none'}else{pic.style.display='none';if(ph){ph.style.display='flex';ph.textContent=(save.name||'P').slice(0,1).toUpperCase()}}}
     }
   }
 
@@ -142,10 +190,10 @@
     try{
       await setDoc(doc(fb.db,'users',u.uid),{
         uid:u.uid,email:u.email||null,displayName:(u.displayName||disp).slice(0,40),
-        photoURL:u.photoURL||null,tag:save.ftag,profileDone:!!fb.profileDone,updatedAt:Date.now(),save:packSave(),
+        photoURL:myPhoto(),tag:save.ftag,profileDone:!!fb.profileDone,updatedAt:Date.now(),save:packSave(),
       },{merge:true});
       await setDoc(doc(fb.db,'friendTags',save.ftag),{
-        uid:u.uid,name:disp.slice(0,24),tag:save.ftag,photoURL:u.photoURL||null,
+        uid:u.uid,name:disp.slice(0,24),tag:save.ftag,photoURL:myPhoto(),
       },{merge:true});
     }catch(e){console.warn('cloud save error',e)}
   }
@@ -168,7 +216,7 @@
         showToast(msg,'Username "'+desired+'" is already taken — try another!',false);return;
       }
       await setDoc(uRef,{
-        uid:fb.user.uid,name:desired,uname,tag:save.ftag,photoURL:fb.user.photoURL||null,
+        uid:fb.user.uid,name:desired,uname,tag:save.ftag,photoURL:myPhoto(),
       });
       // Release old username if renamed
       if(fb.oldUname&&fb.oldUname!==uname){
@@ -197,6 +245,7 @@
       if(snap.exists()){
         const d=snap.data();
         if(d.tag)save.ftag=cleanTag(d.tag);
+        if(d.photoURL&&safeImgUrl(d.photoURL)&&!save.pfp&&d.photoURL!==user.photoURL)save.pfp=d.photoURL;
         fb.profileDone=!!d.profileDone;
         isNew=!fb.profileDone;
         if(d.save&&typeof d.save==='object'){
@@ -262,7 +311,10 @@
     const add=document.createElement('button');
     add.textContent=already?'ADDED':'ADD FRIEND';add.disabled=already;
     add.onclick=()=>confirmAddFriend(hit);
-    acts.append(add);row.append(dot,info,acts);
+    acts.append(add);
+    const hPic=safeImgUrl(hit.photoURL);
+    if(hPic){const av=document.createElement('img');av.className='frAv';av.src=hPic;av.alt='';row.append(dot,av,info,acts)}
+    else row.append(dot,info,acts);
     box.replaceChildren(row);
   }
 
@@ -274,7 +326,7 @@
     const reqs=fb.requests||[];
     const rows=(save.friends||[]).map(f=>{
       const st=liveStatusOf(cleanTag(f.tag));
-      return{tag:cleanTag(f.tag),name:st.name||cleanDisplay(f.name)||cleanTag(f.tag),uid:f.uid||null,st};
+      return{tag:cleanTag(f.tag),name:st.name||cleanDisplay(f.name)||cleanTag(f.tag),uid:f.uid||null,photoURL:f.photoURL||null,st};
     });
     rows.sort((a,b)=>({game:0,on:1,off:2}[a.st.state]-{game:0,on:1,off:2}[b.st.state]));
     const key=JSON.stringify([save.ftag,!!fb.user,reqs.length,rows]);if(key===frKey)return;frKey=key;
@@ -306,7 +358,11 @@
       }
       const rm=document.createElement('button');rm.className='alt';rm.textContent='✕';rm.title='Remove friend';
       rm.onclick=()=>removeFriend(r);
-      acts.append(rm);row.append(dot,info,acts);return row;
+      acts.append(rm);
+      const fPic=safeImgUrl(r.photoURL);
+      if(fPic){const av=document.createElement('img');av.className='frAv';av.src=fPic;av.alt='';row.append(dot,av,info,acts)}
+      else row.append(dot,info,acts);
+      return row;
     }):[(()=>{const d=document.createElement('div');d.className='frEmpty';d.textContent='No friends added yet. Search by username or Profile Code above!';return d})()]));
   }
 
@@ -368,7 +424,7 @@
       try{
         const {doc,setDoc}=fb.modF;
         await setDoc(doc(fb.db,'friendRequests',hit.uid,'incoming',fb.user.uid),{
-          fromUid:fb.user.uid,fromName:save.name,fromTag:save.ftag,fromPhoto:fb.user.photoURL||null,createdAt:Date.now(),
+          fromUid:fb.user.uid,fromName:save.name,fromTag:save.ftag,fromPhoto:myPhoto(),createdAt:Date.now(),
         });
         await setDoc(doc(fb.db,'users',fb.user.uid,'friends',hit.uid),{
           uid:hit.uid,name:hit.name,tag:hit.tag,photoURL:hit.photoURL||null,addedAt:Date.now(),
@@ -433,6 +489,20 @@
   if($('bGoogleOut'))$('bGoogleOut').onclick=googleSignOut;
   if($('bSaveProfile'))$('bSaveProfile').onclick=saveCustomProfile;
   if($('accNameInput'))$('accNameInput').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')saveCustomProfile()};
+  if($('bPickPic'))$('bPickPic').onclick=()=>{if($('accFile'))$('accFile').click()};
+  if($('accFile'))$('accFile').onchange=e=>{
+    const f=e.target.files&&e.target.files[0];if(!f)return;
+    const reader=new FileReader();
+    reader.onload=ev=>{const im=new Image();im.onload=()=>setCustomPhoto(resizeImageToDataUrl(im,96,0.78));im.src=ev.target.result};
+    reader.readAsDataURL(f);e.target.value='';
+  };
+  if($('bPresetPic'))$('bPresetPic').onclick=()=>{
+    const box=$('accPresets');if(!box)return;
+    const open=box.style.display==='flex';
+    if(!open)buildPresetAvatars();
+    box.style.display=open?'none':'flex';
+  };
+  if($('bResetPic'))$('bResetPic').onclick=()=>setCustomPhoto('');
   if($('bCloudSync'))$('bCloudSync').onclick=async()=>{fb.note='Syncing…';renderAccount();await pushCloudSave(false);fb.note='Cloud save synced!';renderAccount()};
   if($('bSaveFbCfg'))$('bSaveFbCfg').onclick=async()=>{
     const raw=($('fbCfgInput').value||'').trim(),msg=$('accStatus');
