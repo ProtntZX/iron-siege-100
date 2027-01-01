@@ -58,7 +58,7 @@
     });
   }
 
-  let fb={app:null,auth:null,db:null,modA:null,modF:null,user:null,ready:false,busy:false,note:'',requests:[],cloudTimer:null,oldUname:null,profileDone:false,searchHit:null};
+  let fb={app:null,auth:null,db:null,modA:null,modF:null,user:null,ready:false,busy:false,note:'',requests:[],sent:[],unsubs:[],cloudTimer:null,oldUname:null,profileDone:false,searchHit:null};
   window.socialState=fb;
 
   function activeFbConfig(){
@@ -144,7 +144,10 @@
           renderAccount();renderFriends();
           // Open profile setup automatically right after first sign-in so they can pick a custom username!
           if(isNew&&state==='menu'){accFrom='menu';show('account');const inp=$('accNameInput');if(inp){inp.focus();inp.select()}}
-        }else{fb.requests=[];fb.oldUname=null;fb.profileDone=false;renderAccount();renderFriends()}
+        }else{
+          if(fb.unsubs){fb.unsubs.forEach(fn=>{try{fn()}catch{}});fb.unsubs=[]}
+          fb.requests=[];fb.sent=[];fb.oldUname=null;fb.profileDone=false;renderAccount();renderFriends();
+        }
       });
       renderAccount();return true;
     }catch(e){
@@ -266,16 +269,29 @@
       persist();if(typeof refreshMenu==='function')refreshMenu();
       await pushCloudSave(false);
 
-      // Load friends from Firestore
-      const fSnap=await getDocs(collection(fb.db,'users',user.uid,'friends'));
-      const merged=new Map((save.friends||[]).map(f=>[cleanTag(f.tag),f]));
-      fSnap.forEach(docSnap=>{const f=docSnap.data();if(f&&f.tag)merged.set(cleanTag(f.tag),{tag:cleanTag(f.tag),name:cleanDisplay(f.name)||f.tag,uid:f.uid,photoURL:f.photoURL||null})});
-      save.friends=[...merged.values()];persist();
+      // Clean up any previous listeners before attaching fresh real-time listeners
+      if(fb.unsubs){fb.unsubs.forEach(fn=>{try{fn()}catch{}});fb.unsubs=[]}
 
-      // Listen for incoming friend requests
-      onSnapshot(collection(fb.db,'friendRequests',user.uid,'incoming'),q=>{
-        fb.requests=[];q.forEach(d=>fb.requests.push(d.data()));renderFriends();
-      });
+      // Live listener 1: mutual friends list (updates INSTANTLY when your friend accepts or unfriends!)
+      fb.unsubs.push(onSnapshot(collection(fb.db,'users',user.uid,'friends'),q=>{
+        const cloudFriends=[];
+        q.forEach(docSnap=>{const f=docSnap.data();if(f&&f.tag)cloudFriends.push({tag:cleanTag(f.tag),name:cleanDisplay(f.name)||f.tag,uid:f.uid,photoURL:f.photoURL||null})});
+        // Keep offline tag-only friends (no uid) + exact cloud mutual friends (so unfriends sync cleanly!)
+        const localOnly=(save.friends||[]).filter(f=>!f.uid&&!cloudFriends.some(c=>c.tag===cleanTag(f.tag)));
+        save.friends=[...cloudFriends,...localOnly];
+        persist();frKey='';ffKey='';mpFrKey='';renderFriends();renderFfBar();renderMpSquadExtras();
+        if(window.syncLobbySquad)window.syncLobbySquad();
+      }));
+
+      // Live listener 2: incoming friend requests (with Accept / Decline!)
+      fb.unsubs.push(onSnapshot(collection(fb.db,'friendRequests',user.uid,'incoming'),q=>{
+        fb.requests=[];q.forEach(d=>fb.requests.push(d.data()));frKey='';renderFriends();
+      }));
+
+      // Live listener 3: outgoing sent requests (PENDING until friend accepts/declines!)
+      fb.unsubs.push(onSnapshot(collection(fb.db,'users',user.uid,'sentRequests'),q=>{
+        fb.sent=[];q.forEach(d=>fb.sent.push(d.data()));frKey='';renderFriends();
+      }));
     }catch(e){console.warn('sync failed',e)}
     return isNew;
   }
@@ -300,7 +316,10 @@
     if(!hit){box.style.display='none';box.innerHTML='';return}
     box.style.display='flex';
     const st=liveStatusOf(cleanTag(hit.tag));
-    const already=save.friends.some(f=>cleanTag(f.tag)===cleanTag(hit.tag));
+    const tg=cleanTag(hit.tag);
+    const already=save.friends.some(f=>cleanTag(f.tag)===tg);
+    const isPending=(fb.sent||[]).some(s=>cleanTag(s.toTag)===tg);
+    const incoming=(fb.requests||[]).find(r=>cleanTag(r.fromTag)===tg);
     const row=document.createElement('div');row.className='frItem '+st.state;
     const dot=document.createElement('i');dot.className='frDot '+st.state;
     const info=document.createElement('div');info.className='frInfo';
@@ -309,8 +328,10 @@
     info.append(nm,sub);
     const acts=document.createElement('div');acts.className='frActs';
     const add=document.createElement('button');
-    add.textContent=already?'ADDED':'ADD FRIEND';add.disabled=already;
-    add.onclick=()=>confirmAddFriend(hit);
+    if(already){add.textContent='FRIENDS';add.disabled=true}
+    else if(incoming){add.textContent='ACCEPT';add.style.cssText='background:linear-gradient(125deg,#1ec273,#11804b);border-color:#6effb5';add.onclick=()=>acceptRequest(incoming)}
+    else if(isPending){add.textContent='PENDING';add.disabled=true}
+    else{add.textContent=hit.uid&&fb.user?'SEND REQUEST':'ADD TAG';add.onclick=()=>confirmAddFriend(hit)}
     acts.append(add);
     const hPic=safeImgUrl(hit.photoURL);
     if(hPic){const av=document.createElement('img');av.className='frAv';av.src=hPic;av.alt='';row.append(dot,av,info,acts)}
@@ -436,13 +457,13 @@
     const el=$('friends');if(!el)return;
     $('frMyTag').textContent=save.ftag;
     renderSearchResult();
-    const reqs=fb.requests||[];
+    const reqs=fb.requests||[],sents=fb.sent||[];
     const rows=(save.friends||[]).map(f=>{
       const st=liveStatusOf(cleanTag(f.tag));
       return{tag:cleanTag(f.tag),name:st.name||cleanDisplay(f.name)||cleanTag(f.tag),uid:f.uid||null,photoURL:f.photoURL||null,st};
     });
     rows.sort((a,b)=>({game:0,on:1,off:2}[a.st.state]-{game:0,on:1,off:2}[b.st.state]));
-    const key=JSON.stringify([save.ftag,!!fb.user,reqs.length,rows]);if(key===frKey)return;frKey=key;
+    const key=JSON.stringify([save.ftag,!!fb.user,reqs.length,sents.length,rows]);if(key===frKey)return;frKey=key;
 
     const reqBox=$('frReqBox');
     reqBox.style.display=reqs.length?'flex':'none';
@@ -450,7 +471,7 @@
       const row=document.createElement('div');row.className='frItem';
       const rPic=safeImgUrl(r.fromPhoto);
       const info=document.createElement('div');info.className='frInfo';
-      info.innerHTML=`<b>${escapeHtml(r.fromName||r.fromTag)}</b><small>${escapeHtml(r.fromTag)} · Friend Request</small>`;
+      info.innerHTML=`<b>${escapeHtml(r.fromName||r.fromTag)}</b><small>${escapeHtml(r.fromTag)} · Incoming Request</small>`;
       const acts=document.createElement('div');acts.className='frActs';
       const acc=document.createElement('button');acc.style.cssText='background:linear-gradient(125deg,#1ec273,#11804b);border-color:#6effb5';acc.textContent='ACCEPT';acc.onclick=()=>acceptRequest(r);
       const dec=document.createElement('button');dec.className='btnDecline';dec.textContent='DECLINE';dec.onclick=()=>declineRequest(r);
@@ -459,6 +480,23 @@
       else row.append(info,acts);
       return row;
     }));
+
+    const sentBox=$('frSentBox'),sentList=$('frSentList');
+    if(sentBox&&sentList){
+      sentBox.style.display=sents.length?'flex':'none';
+      sentList.replaceChildren(...sents.map(s=>{
+        const row=document.createElement('div');row.className='frItem';
+        const sPic=safeImgUrl(s.toPhoto);
+        const info=document.createElement('div');info.className='frInfo';
+        info.innerHTML=`<b>${escapeHtml(s.toName||s.toTag)}</b><small>${escapeHtml(s.toTag)} · Waiting to accept…</small>`;
+        const acts=document.createElement('div');acts.className='frActs';
+        const can=document.createElement('button');can.className='btnDecline';can.textContent='CANCEL';can.onclick=()=>cancelSentRequest(s);
+        acts.append(can);
+        if(sPic){const av=document.createElement('img');av.className='frAv';av.src=sPic;av.alt='';row.append(av,info,acts)}
+        else row.append(info,acts);
+        return row;
+      }));
+    }
 
     $('frList').replaceChildren(...(rows.length?rows.map(r=>{
       const row=document.createElement('div');row.className='frItem '+r.st.state;
@@ -539,50 +577,83 @@
 
   async function confirmAddFriend(hit){
     const msg=$('frMsg');
-    if(!hit||save.friends.some(f=>cleanTag(f.tag)===cleanTag(hit.tag))){showToast(msg,'Already on your friends list.',false);return}
+    if(!hit)return;
+    const tg=cleanTag(hit.tag);
+    if(save.friends.some(f=>cleanTag(f.tag)===tg)){showToast(msg,'Already friends!',false);return}
+    // If they already sent us a request, accept it straight away so both become mutual friends!
+    const existingIn=(fb.requests||[]).find(r=>cleanTag(r.fromTag)===tg);
+    if(existingIn){await acceptRequest(existingIn);return}
+    if((fb.sent||[]).some(s=>cleanTag(s.toTag)===tg)){showToast(msg,'Request already sent — waiting for '+hit.name+' to accept.',false);return}
     if(fb.user&&fb.db&&hit.uid&&hit.uid!==fb.user.uid){
       try{
-        const {doc,setDoc}=fb.modF;
+        const {doc,setDoc}=fb.modF;const now=Date.now();
+        // Double-sided flow: do NOT add to friends yet! Send incoming + track under sentRequests.
         await setDoc(doc(fb.db,'friendRequests',hit.uid,'incoming',fb.user.uid),{
-          fromUid:fb.user.uid,fromName:save.name,fromTag:save.ftag,fromPhoto:myPhoto(),createdAt:Date.now(),
+          fromUid:fb.user.uid,fromName:save.name,fromTag:save.ftag,fromPhoto:myPhoto(),createdAt:now,
         });
-        await setDoc(doc(fb.db,'users',fb.user.uid,'friends',hit.uid),{
-          uid:hit.uid,name:hit.name,tag:hit.tag,photoURL:hit.photoURL||null,addedAt:Date.now(),
+        await setDoc(doc(fb.db,'users',fb.user.uid,'sentRequests',hit.uid),{
+          toUid:hit.uid,toName:cleanDisplay(hit.name)||hit.tag,toTag:tg,toPhoto:hit.photoURL||null,createdAt:now,
         });
-        showToast(msg,'Friend added & request sent to '+hit.name+'!',true);
-      }catch(e){showToast(msg,'Saved locally ('+(e.code||e.message)+')',false)}
-    }else{
-      showToast(msg,'Added '+hit.name+' ('+hit.tag+')!',true);
+        showToast(msg,'Friend request sent to '+hit.name+'! Waiting for them to accept.',true);
+        $('frInput').value='';fb.searchHit=null;frKey='';renderFriends();
+      }catch(e){showToast(msg,'Could not send request: '+(e.code||e.message),false)}
+      return;
     }
-    save.friends.push({tag:hit.tag,name:hit.name,uid:hit.uid||null,photoURL:hit.photoURL||null});
+    // Offline/tag-only fallback when not signed in
+    save.friends.push({tag:tg,name:hit.name,uid:null,photoURL:null});
+    showToast(msg,'Saved offline tag '+hit.name+' ('+tg+'). Sign in with Google for real friend requests!',true);
     persist();$('frInput').value='';fb.searchHit=null;frKey='';renderFriends();if(window.syncLobbySquad)window.syncLobbySquad();
   }
 
   async function acceptRequest(r){
-    if(!fb.user||!fb.db)return;
-    const {doc,setDoc,deleteDoc}=fb.modF;
+    if(!fb.user||!fb.db||!r||!r.fromUid)return;
+    const {doc,setDoc,deleteDoc}=fb.modF;const now=Date.now();
     try{
-      await setDoc(doc(fb.db,'users',fb.user.uid,'friends',r.fromUid),{
-        uid:r.fromUid,name:cleanDisplay(r.fromName)||r.fromTag,tag:cleanTag(r.fromTag),photoURL:r.fromPhoto||null,addedAt:Date.now(),
+      // 1. FIRST add ourselves to SENDER's friends list (while incoming request doc still exists for security rule exists() check!)
+      await setDoc(doc(fb.db,'users',r.fromUid,'friends',fb.user.uid),{
+        uid:fb.user.uid,name:cleanDisplay(save.name)||save.ftag,tag:cleanTag(save.ftag),photoURL:myPhoto(),addedAt:now,
       });
+      // 2. Add sender to OUR friends list
+      await setDoc(doc(fb.db,'users',fb.user.uid,'friends',r.fromUid),{
+        uid:r.fromUid,name:cleanDisplay(r.fromName)||r.fromTag,tag:cleanTag(r.fromTag),photoURL:r.fromPhoto||null,addedAt:now,
+      });
+      // 3. Clear incoming request & sender's pending sent request
       await deleteDoc(doc(fb.db,'friendRequests',fb.user.uid,'incoming',r.fromUid));
-      if(!save.friends.some(f=>cleanTag(f.tag)===cleanTag(r.fromTag))){
-        save.friends.push({tag:cleanTag(r.fromTag),name:cleanDisplay(r.fromName)||r.fromTag,uid:r.fromUid,photoURL:r.fromPhoto||null});persist();
-      }
-      showToast($('frMsg'),'Accepted '+ (cleanDisplay(r.fromName)||r.fromTag) +'!',true);
-      frKey='';mpFrKey='';renderFriends();renderMpSquadExtras();if(window.syncLobbySquad)window.syncLobbySquad();
-    }catch(e){showToast($('frMsg'),'Could not accept: '+(e.message||e),false)}
+      try{await deleteDoc(doc(fb.db,'users',r.fromUid,'sentRequests',fb.user.uid))}catch{}
+      showToast($('frMsg'),'You and '+(cleanDisplay(r.fromName)||r.fromTag)+' are now friends!',true);
+      fb.searchHit=null;frKey='';ffKey='';mpFrKey='';renderFriends();renderFfBar();renderMpSquadExtras();
+      if(window.syncLobbySquad)window.syncLobbySquad();
+    }catch(e){showToast($('frMsg'),'Could not accept: '+(e.code||e.message||e),false)}
   }
 
   async function declineRequest(r){
-    if(!fb.user||!fb.db)return;
-    try{await fb.modF.deleteDoc(fb.modF.doc(fb.db,'friendRequests',fb.user.uid,'incoming',r.fromUid));showToast($('frMsg'),'Request declined.',false)}catch{}
+    if(!fb.user||!fb.db||!r||!r.fromUid)return;
+    const {doc,deleteDoc}=fb.modF;
+    try{
+      await deleteDoc(doc(fb.db,'friendRequests',fb.user.uid,'incoming',r.fromUid));
+      try{await deleteDoc(doc(fb.db,'users',r.fromUid,'sentRequests',fb.user.uid))}catch{}
+      showToast($('frMsg'),'Request declined.',false);
+    }catch{}
+  }
+
+  async function cancelSentRequest(s){
+    if(!fb.user||!fb.db||!s||!s.toUid)return;
+    const {doc,deleteDoc}=fb.modF;
+    try{
+      await deleteDoc(doc(fb.db,'users',fb.user.uid,'sentRequests',s.toUid));
+      try{await deleteDoc(doc(fb.db,'friendRequests',s.toUid,'incoming',fb.user.uid))}catch{}
+      showToast($('frMsg'),'Cancelled request to '+(cleanDisplay(s.toName)||s.toTag)+'.',false);
+    }catch{}
   }
 
   async function removeFriend(r){
     save.friends=save.friends.filter(f=>cleanTag(f.tag)!==cleanTag(r.tag));persist();
-    if(fb.user&&fb.db&&r.uid){try{await fb.modF.deleteDoc(fb.modF.doc(fb.db,'users',fb.user.uid,'friends',r.uid))}catch{}}
-    frKey='';renderFriends();
+    if(fb.user&&fb.db&&r.uid){
+      const {doc,deleteDoc}=fb.modF;
+      try{await deleteDoc(doc(fb.db,'users',fb.user.uid,'friends',r.uid))}catch{}
+      try{await deleteDoc(doc(fb.db,'users',r.uid,'friends',fb.user.uid))}catch{}
+    }
+    frKey='';ffKey='';mpFrKey='';renderFriends();renderFfBar();renderMpSquadExtras();if(window.syncLobbySquad)window.syncLobbySquad();
   }
 
   /* ---- Invite Link (?join=ROOMCODE) ---- */
