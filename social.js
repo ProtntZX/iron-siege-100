@@ -357,14 +357,31 @@
       return row;
     }));
   }
-  let lastInvId='',ffKey='';
+  let lastInvId='',ffKey='',invClearT=null,peerUiT=0;
   function sendInviteReliable(toTag,info){
-    const payload={...info,id:Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3)};
+    const tg=cleanTag(toTag);if(!tg||!info||!info.code)return;
+    const id=Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
+    const at=Date.now();
+    const payload={...info,id,at,from:save.name,fromTag:save.ftag};
+    // 1. Direct instant MQTT push with quick retries
     if(typeof window.sendLobbyInvite==='function'){
-      window.sendLobbyInvite(toTag,payload);
-      setTimeout(()=>{if(typeof window.sendLobbyInvite==='function')window.sendLobbyInvite(toTag,payload)},280);
+      window.sendLobbyInvite(tg,payload);
+      setTimeout(()=>{if(typeof window.sendLobbyInvite==='function')window.sendLobbyInvite(tg,payload)},300);
+      setTimeout(()=>{if(typeof window.sendLobbyInvite==='function')window.sendLobbyInvite(tg,payload)},1000);
+    }
+    // 2. Dual-channel fallback inside live presence (guarantees delivery even if broker dropped inv/ packet!)
+    if(net&&net.room&&net.transport!=='none'){
+      net.room.presence({inv:[tg,cleanTag(info.code),info.mode||'dm',info.lv||1,id,at]}).catch(()=>{});
+      clearTimeout(invClearT);
+      invClearT=setTimeout(()=>{if(net&&net.room&&net.transport!=='none')net.room.presence({inv:null}).catch(()=>{})},14000);
     }
   }
+  window.onNetPeers=()=>{
+    const now=performance.now();if(now-peerUiT<240)return;peerUiT=now;
+    if($('menu')&&$('menu').classList.contains('on')){renderFfBar();if(window.syncLobbySquad)window.syncLobbySquad()}
+    if($('friends')&&$('friends').classList.contains('on'))renderFriends();
+    if($('mp')&&$('mp').classList.contains('on'))renderMpSquadExtras();
+  };
   function renderFfBar(){
     const box=$('ffList');if(!box)return;
     const rows=(save.friends||[]).map(f=>{
@@ -401,9 +418,11 @@
   }
   window.onLobbyInvite=info=>{
     if(!info||!info.code)return;
+    const myTag=cleanTag(save.ftag);
+    if(info.fromTag&&cleanTag(info.fromTag)===myTag)return;
     if(info.id&&info.id===lastInvId)return;
     lastInvId=info.id||'';
-    if(net&&net.game===info.code)return;
+    if(net&&net.game&&cleanTag(net.game)===cleanTag(info.code))return;
     pendingInv=info;
     $('invFrom').textContent=(cleanDisplay(info.from)||info.fromTag||'FRIEND')+' INVITED YOU';
     $('invMeta').textContent=(info.mode==='co'?'CO-OP':'DEATHMATCH')+' · ROOM '+cleanTag(info.code);
@@ -823,7 +842,7 @@
     if(net&&net.room&&!net.game&&net.transport!=='none'){
       net.room.presence({n:save.name,ft:save.ftag,on:1,op:typeof myOp==='function'?OPS.indexOf(myOp()):0}).catch(()=>{});
     }
-  },4000);
+  },2500);
 
   renderAccount();
   initFirebase();
