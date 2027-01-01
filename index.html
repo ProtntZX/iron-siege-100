@@ -301,6 +301,18 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
 .frActs{display:flex;gap:6px}.frActs button{min-width:0;padding:6px 12px;font-size:12px}
 .frEmpty{color:var(--muted);font-size:13px;padding:12px 4px;letter-spacing:.04em}
 #frMsg{font-size:13px;min-height:18px}
+#accPicWrap{position:relative;display:inline-flex;flex-direction:column;align-items:center;gap:8px}
+#accPic{width:76px;height:76px;border-radius:50%;border:2px solid var(--emerald);object-fit:cover;display:none;background:rgba(10,20,30,.9)}
+#accPicPlaceholder{
+  width:76px;height:76px;border-radius:50%;border:2px dashed rgba(56,226,255,.55);
+  display:flex;align-items:center;justify-content:center;font-family:var(--disp);font-size:28px;color:var(--cyan);background:rgba(10,20,30,.85);
+}
+#accPicBtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#accPicBtns button{min-width:0;padding:6px 12px;font-size:11px;letter-spacing:.12em}
+#accPresets{display:none;gap:6px;flex-wrap:wrap;justify-content:center;width:100%;padding:6px;background:rgba(5,10,16,.7);border:1px solid var(--line);clip-path:var(--cut-sm)}
+#accPresets img{width:46px;height:46px;border-radius:50%;object-fit:cover;cursor:pointer;border:2px solid rgba(160,205,225,.28);background:rgba(16,28,40,.9);transition:transform .12s,border-color .12s}
+#accPresets img:hover{transform:scale(1.1);border-color:var(--amber)}
+.frAv{width:34px;height:34px;border-radius:50%;object-fit:cover;border:1.5px solid rgba(160,205,225,.35);flex-shrink:0}
 #accProfEdit{display:flex;gap:8px;width:100%;align-items:center}
 #accNameInput{
   flex:1;min-width:0;font:700 17px var(--disp);letter-spacing:.08em;color:#fff;
@@ -636,7 +648,17 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
       </div>
     </div>
     <div id="accSignedIn">
-      <img id="accPic" alt="">
+      <div id="accPicWrap">
+        <img id="accPic" alt="">
+        <div id="accPicPlaceholder">?</div>
+        <div id="accPicBtns">
+          <button class="alt" id="bPickPic">UPLOAD PHOTO</button>
+          <button class="alt" id="bPresetPic">AVATARS</button>
+          <button class="alt" id="bResetPic">RESET</button>
+        </div>
+        <input type="file" id="accFile" accept="image/*" hidden>
+        <div id="accPresets"></div>
+      </div>
       <h3 id="accName" style="color:#fff;font-size:20px"></h3>
       <p id="accEmail" style="font-size:13px"></p>
       <div style="width:100%;text-align:left;font-size:11px;letter-spacing:.18em;color:var(--muted);font-weight:700">CUSTOM USERNAME (FOR FRIENDS &amp; MATCHES)</div>
@@ -680,8 +702,8 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="firebase-config.js?v=4"></script>
-<script src="game.js?v=4"></script>
-<script src="social.js?v=4"></script>
+<script src="firebase-config.js?v=5"></script>
+<script src="game.js?v=5"></script>
+<script src="social.js?v=5"></script>
 </body>
 </html>
