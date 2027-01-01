@@ -348,10 +348,8 @@
       info.append(nm,sub);
       const btn=document.createElement('button');btn.textContent='INVITE';
       btn.onclick=()=>{
-        if(typeof window.sendLobbyInvite==='function'){
-          window.sendLobbyInvite(f.tag,{from:save.name,fromTag:save.ftag,code:net.game,mode:net.mode||'dm',lv:net.lv||1,at:Date.now()});
-          btn.textContent='INVITED!';btn.disabled=true;setTimeout(()=>{btn.textContent='INVITE';btn.disabled=false},4000);
-        }
+        sendInviteReliable(f.tag,{from:save.name,fromTag:save.ftag,code:net.game,mode:net.mode||'dm',lv:net.lv||1,at:Date.now()});
+        btn.textContent='INVITED!';btn.disabled=true;setTimeout(()=>{btn.textContent='INVITE';btn.disabled=false},3500);
       };
       const pic=safeImgUrl(f.photoURL);
       if(pic){const av=document.createElement('img');av.className='frAv';av.src=pic;av.alt='';row.append(dot,av,info,btn)}
@@ -359,15 +357,60 @@
       return row;
     }));
   }
+  let lastInvId='',ffKey='';
+  function sendInviteReliable(toTag,info){
+    const payload={...info,id:Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3)};
+    if(typeof window.sendLobbyInvite==='function'){
+      window.sendLobbyInvite(toTag,payload);
+      setTimeout(()=>{if(typeof window.sendLobbyInvite==='function')window.sendLobbyInvite(toTag,payload)},280);
+    }
+  }
+  function renderFfBar(){
+    const box=$('ffList');if(!box)return;
+    const rows=(save.friends||[]).map(f=>{
+      const tg=cleanTag(f.tag),st=liveStatusOf(tg);
+      return{tag:tg,name:st.name||cleanDisplay(f.name)||tg,photoURL:f.photoURL||null,st};
+    }).sort((a,b)=>({game:0,on:1,off:2}[a.st.state]-{game:0,on:1,off:2}[b.st.state])).slice(0,8);
+    const key=JSON.stringify(rows);if(key===ffKey)return;ffKey=key;
+    if(!rows.length){box.innerHTML='<div class="ffEmpty">Add friends to invite!</div>';return}
+    box.replaceChildren(...rows.map(r=>{
+      const row=document.createElement('div');row.className='ffRow '+r.st.state;
+      const dot=document.createElement('i');dot.className='frDot '+r.st.state;
+      const meta=document.createElement('div');meta.className='ffMeta';
+      const nm=document.createElement('b');nm.textContent=r.name;
+      const sb=document.createElement('small');sb.textContent=r.st.label;
+      meta.append(nm,sb);
+      const pic=safeImgUrl(r.photoURL);
+      row.append(dot);
+      if(pic){const av=document.createElement('img');av.src=pic;av.alt='';row.append(av)}
+      row.append(meta);
+      if(r.st.state!=='off'){
+        const btn=document.createElement('button');btn.textContent=r.st.game?'JOIN':'+';btn.title=r.st.game?'Join friend':'Invite to lobby';
+        btn.onclick=()=>{
+          if(typeof initAudio==='function')initAudio();
+          if(r.st.game){openMulti('Joining '+r.name+'…');joinGame(r.st.game);mpKey='';mpFrKey='';mpRender();renderMpSquadExtras();return}
+          if(!net.game&&typeof hostGame==='function')hostGame('dm');
+          show('mp');mpKey='';mpFrKey='';mpRender();renderMpSquadExtras();
+          sendInviteReliable(r.tag,{from:save.name,fromTag:save.ftag,code:net.game,mode:net.mode||'dm',lv:net.lv||1,at:Date.now()});
+          btn.textContent='✓';btn.disabled=true;setTimeout(()=>{btn.textContent='+';btn.disabled=false},3500);
+        };
+        row.append(btn);
+      }
+      return row;
+    }));
+  }
   window.onLobbyInvite=info=>{
-    if(!info||!info.code||state==='play')return;
+    if(!info||!info.code)return;
+    if(info.id&&info.id===lastInvId)return;
+    lastInvId=info.id||'';
     if(net&&net.game===info.code)return;
     pendingInv=info;
     $('invFrom').textContent=(cleanDisplay(info.from)||info.fromTag||'FRIEND')+' INVITED YOU';
     $('invMeta').textContent=(info.mode==='co'?'CO-OP':'DEATHMATCH')+' · ROOM '+cleanTag(info.code);
     $('inviteToast').style.display='flex';
-    if(typeof initAudio==='function'&&typeof sTone==='function'){try{sTone(660,990,.12,.18,'triangle')}catch{}}
-    clearTimeout(invTimer);invTimer=setTimeout(()=>{$('inviteToast').style.display='none';pendingInv=null},20000);
+    if(navigator.vibrate)try{navigator.vibrate([80,40,80])}catch{}
+    if(typeof initAudio==='function'&&typeof sTone==='function'){try{sTone(660,990,.12,.2,'triangle')}catch{}}
+    clearTimeout(invTimer);invTimer=setTimeout(()=>{$('inviteToast').style.display='none';pendingInv=null},25000);
   };
   function renderFriends(){
     updateReqBadges();
@@ -679,10 +722,27 @@
     listEl.scrollTop=listEl.scrollHeight;
   }
   function fmtTime(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+  function makeChatEl(m){
+    const d=document.createElement('div');d.className='cMsg'+(m.me?' me':'');
+    const sm=document.createElement('small');
+    const who=document.createElement('b');who.textContent=m.from||'PLAYER';
+    const tm=document.createElement('span');tm.textContent=m.time||'';
+    sm.append(who,tm);
+    const tx=document.createElement('span');tx.textContent=censorText(m.text);
+    d.append(sm,tx);return d;
+  }
   function pushChat(arr,msg){
     arr.push(msg);if(arr.length>80)arr.shift();
     if(!chat.open&&!msg.me){chat.unread++;updateChatBadge()}
-    if(chat.open)renderChat();
+    if(chat.open&&arr===activeChatList()){
+      const listEl=$('chatMsgs');
+      if(listEl){
+        const empty=listEl.querySelector('.cEmpty');if(empty)empty.remove();
+        listEl.appendChild(makeChatEl(msg));
+        while(listEl.childElementCount>60)listEl.firstChild.remove();
+        listEl.scrollTop=listEl.scrollHeight;
+      }
+    }
   }
   function openChat(ch){
     chat.open=true;chat.unread=0;if(ch)chat.ch=ch;
@@ -694,29 +754,34 @@
     openChat('dm');
   }
   window.openDm=openDm;
+  const sentChatIds=new Set();
   function sendCurrentChat(presetText){
     const inp=$('chatInput');
     const raw=presetText!==undefined?presetText:(inp?inp.value:'');
     const text=censorText(raw.trim().slice(0,160));
     if(!text)return;
     if(presetText===undefined&&inp)inp.value='';
-    const msg={from:save.name||'PLAYER',fromTag:save.ftag,text,at:Date.now(),time:fmtTime()};
+    const id=Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-3);
+    sentChatIds.add(id);if(sentChatIds.size>120)sentChatIds.delete(sentChatIds.values().next().value);
+    const msg={id,from:save.name||'PLAYER',fromTag:save.ftag,text,at:Date.now(),time:fmtTime()};
     if(chat.ch==='dm'&&chat.dmTag){
-      if(typeof window.sendChatMsg==='function')window.sendChatMsg('dm/'+chat.dmTag,msg);
       pushChat(getDmList(chat.dmTag),{...msg,me:true});
+      if(typeof window.sendChatMsg==='function')window.sendChatMsg('dm/'+chat.dmTag,msg);
     }else if(chat.ch==='squad'){
       if(!(net&&net.game)){pushChat(chat.squad,{from:'SYSTEM',text:'Join or create a room first!',time:fmtTime(),me:false});return}
-      if(typeof window.sendChatMsg==='function')window.sendChatMsg('chat/r-'+cleanTag(net.game),msg);
       pushChat(chat.squad,{...msg,me:true});
+      if(typeof window.sendChatMsg==='function')window.sendChatMsg('chat/r-'+cleanTag(net.game),msg);
     }else{
-      if(typeof window.sendChatMsg==='function')window.sendChatMsg('chat/world',msg);
       pushChat(chat.world,{...msg,me:true});
+      if(typeof window.sendChatMsg==='function')window.sendChatMsg('chat/world',msg);
     }
   }
   window.onChatMsg=(subTopic,data)=>{
     if(!data||typeof data.text!=='string')return;
+    if(data.id&&sentChatIds.has(data.id))return;
+    if(data.id){sentChatIds.add(data.id);if(sentChatIds.size>120)sentChatIds.delete(sentChatIds.values().next().value)}
     const fromTag=cleanTag(data.fromTag);
-    if(fromTag&&fromTag===save.ftag)return; // already echoed locally
+    if(fromTag&&fromTag===save.ftag)return;
     const item={
       from:censorText(cleanDisplay(data.from)||fromTag||'PLAYER'),
       fromTag,text:censorText(data.text.slice(0,160)),
@@ -745,12 +810,15 @@
     else if(e.key==='Escape'){chat.open=false;renderChat()}
   };
 
+  if($('bFfAdd'))$('bFfAdd').onclick=()=>{frFrom='menu';fb.searchHit=null;frKey='';renderFriends();show('friends')};
   setInterval(()=>{
+    if($('menu')&&$('menu').classList.contains('on'))renderFfBar();
     if($('friends')&&$('friends').classList.contains('on'))renderFriends();
     if($('mp')&&$('mp').classList.contains('on'))renderMpSquadExtras();
     const tg=$('chatToggle');
     if(tg)tg.classList.toggle('inPlay',typeof state!=='undefined'&&state==='play');
   },1000);
+  renderFfBar();
   setInterval(()=>{
     if(net&&net.room&&!net.game&&net.transport!=='none'){
       net.room.presence({n:save.name,ft:save.ftag,on:1}).catch(()=>{});
