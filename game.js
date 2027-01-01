@@ -759,55 +759,40 @@ function initAudio(){try{if(!ac){ac=new(window.AudioContext||window.webkitAudioC
   noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;buildBank()}if(ac.state==='suspended')ac.resume()}catch(e){ac=null}}
 function sNoise(dur,freq,vol,type='lowpass'){if(!ac)return;const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type=type;f.frequency.setValueAtTime(freq,t);f.frequency.exponentialRampToValueAtTime(Math.max(60,freq*.15),t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f);f.connect(g);g.connect(fxBus);s.start(t,Math.random()*.5,dur)}
 function sTone(f1,f2,dur,vol,type='sine'){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(fxBus);o.start(t);o.stop(t+dur)}
-/* gunshots are built sample by sample: muzzle crack, gas blast, low thump, metal action and arena echo */
-const SR_GUNS=[ // len, crack, blast[level,decay,cutoff], thump[level,from,to,decay], action[time,level], echo
- {len:.9, crack:1,  blast:[.9,.055,5200], thump:[.8,160,55,.06], action:[.045,.16], echo:.32},  // rifle
- {len:1.3,crack:.9, blast:[1.2,.11,3200], thump:[1.2,120,38,.12], action:[.34,.35],  echo:.45}, // shotgun (pump)
- {len:1.8,crack:1.3,blast:[1,.085,6500],  thump:[1.1,190,42,.1],  action:[.42,.3],   echo:.65}, // marksman (bolt)
- {len:1.5,crack:.25,blast:[1,.3,1500],    thump:[1.1,90,30,.22],  action:null,       echo:.4},  // launcher
- {len:.6, crack:.8, blast:[.75,.032,4600],thump:[.55,210,85,.035],action:[.028,.18], echo:.2},  // smg
- {len:1.1,crack:1,  blast:[1.1,.075,3800],thump:[1.1,130,44,.085],action:[.055,.22], echo:.36}, // heavy mg
- {len:.45,crack:.75,blast:[.7,.022,4800], thump:[.55,180,75,.025],action:[.018,.12], echo:.14}, // minigun
-];
-const bank={};let verbIn=null;
+/* ---------- real recorded CC0 firearm sound pack (sfx/*.mp3) ---------- */
+const REAL_SFX=['gun0','gun1','gun2','gun3','gun4','gun5','gun6','boom','dry','rel_ar','rel_sg','rel_sr','rel_rl'];
+const sfxRaw={};
+const bank={};let verbIn=null,sfxLoading=false;
+// Preload raw MP3s immediately so first shot has zero delay!
+Promise.all(REAL_SFX.map(k=>fetch(`sfx/${k}.mp3?v=18`).then(r=>r.ok?r.arrayBuffer():null).then(b=>{if(b){sfxRaw[k]=b;if(ac)decodeRealSfx(k,b)}}).catch(()=>{})));
+function decodeRealSfx(k,buf){if(!ac||!buf)return;ac.decodeAudioData(buf.slice(0),ab=>{bank[k]=[ab]},()=>{})}
 function synth(dur,fn){const sr=ac.sampleRate,n=Math.floor(dur*sr),b=ac.createBuffer(1,n,sr),d=b.getChannelData(0);fn(d,sr,n);
   let pk=0;for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(d[i]));const g=pk?.95/pk:1,fade=Math.min(n,sr*.02);for(let i=0;i<n;i++)d[i]*=g*Math.min(1,(n-i)/fade);return b}
 function metal(d,sr,at,amp,freqs=[2100,3400,5200],dec=.012){const s0=Math.floor(at*sr);for(let i=s0;i<Math.min(d.length,s0+sr*.09);i++){const t=(i-s0)/sr;let v=(Math.random()*2-1)*Math.exp(-t/.0025);for(const f of freqs)v+=Math.sin(6.283*f*t)*Math.exp(-t/dec)*.35;d[i]+=v*amp}}
-function gunBuffer(p){return synth(p.len,(d,sr,n)=>{
-  const k=1-Math.exp(-6.283*p.blast[2]/sr);let lp=0,lp2=0,ph=0,prev=0,rum=0;
-  for(let i=0;i<n;i++){const t=i/sr,w=Math.random()*2-1;
-    const crack=(w-prev)*Math.exp(-t/.0022)*p.crack*1.4;prev=w;
-    lp+=(w-lp)*k*(.35+.65*Math.exp(-t/.05));lp2+=(lp-lp2)*.6;
-    const blast=lp2*p.blast[0]*2.2*(Math.exp(-t/p.blast[1])+.12*Math.exp(-t/(p.blast[1]*4)));
-    const f=p.thump[2]+(p.thump[1]-p.thump[2])*Math.exp(-t/.025);ph+=6.283*f/sr;
-    const thump=Math.sin(ph)*p.thump[0]*Math.exp(-t/p.thump[3]);
-    rum+=(w-rum)*.025;const tail=rum*p.echo*3*Math.exp(-t/(p.len*.28))*Math.min(1,t/.03);
-    d[i]=Math.tanh((crack+blast+thump)*1.7*Math.min(1,t/.0004))+tail;}
-  for(const[dl,g]of[[.083,.3],[.141,.22],[.227,.14]]){const o=Math.floor(dl*sr);let f=0;for(let i=n-1;i>=o;i--){f+=(d[i-o]-f)*.25;d[i]+=f*g*p.echo*1.6}}
-  if(p.action)metal(d,sr,p.action[0],p.action[1]),metal(d,sr,p.action[0]+(p.action[0]>.2?.13:.016),p.action[1]*.8,[1500,2600,4100]);
-})}
 function buildBank(){
-  SR_GUNS.forEach((p,i)=>bank['gun'+i]=[0,1,2,3].map(()=>gunBuffer(p)));
+  // Decode preloaded real firearm MP3s (AK-47, Layered CC0 Shotgun, AWP Sniper, RPG, MP5, Tommy, Deagle/Minigun, Explosion, Click & Reloads)
+  if(!sfxLoading){sfxLoading=true;for(const k of REAL_SFX){if(sfxRaw[k])decodeRealSfx(k,sfxRaw[k]);else fetch(`sfx/${k}.mp3?v=18`).then(r=>r.ok?r.arrayBuffer():null).then(b=>{if(b){sfxRaw[k]=b;decodeRealSfx(k,b)}}).catch(()=>{})}}
+  // Sci-fi Plasma Cannon (gun7) + brass shell casing bounce foley
   bank.gun7=[0,1,2].map(()=>synth(.8,(d,sr,n)=>{let a=0,b=0,lp=0;for(let i=0;i<n;i++){const t=i/sr,w=Math.random()*2-1;a+=6.283*(140+1500*Math.exp(-t/.07))/sr;b+=6.283*(70+60*Math.exp(-t/.1))/sr;lp+=(w-lp)*.3;
     d[i]=Math.sin(a+2.5*Math.sin(a*.51))*Math.exp(-t/.16)+Math.sin(b)*Math.exp(-t/.2)*.9+(w-lp)*Math.exp(-t/.05)*.5+lp*Math.exp(-t/.28)*.4}}));
-  bank.boom=[0,1,2].map(()=>synth(2.2,(d,sr,n)=>{let a=0,b=0,ph=0;for(let i=0;i<n;i++){const t=i/sr,w=Math.random()*2-1;a+=(w-a)*(.02+.3*Math.exp(-t/.08));b+=(a-b)*.2;ph+=6.283*(28+80*Math.exp(-t/.09))/sr;
-    const deb=Math.random()<.0016*Math.exp(-t/.5)?w*1.4:0;d[i]=Math.tanh((b*5*Math.exp(-t/.4)+Math.sin(ph)*1.4*Math.exp(-t/.3)+w*Math.exp(-t/.008))*1.8)+deb*.5}}));
-  const click=(dur,hits)=>[synth(dur,(d,sr)=>{for(const h of hits)metal(d,sr,...h)})];
-  bank.magOut=click(.3,[[0,.7,[900,1700,2900]],[.09,.45,[600,1300]]]);
-  bank.magIn=click(.25,[[0,.6,[700,1500,2400]],[.07,1,[1100,2200,3600],.02]]);
-  bank.rack=click(.4,[[0,.8,[1400,2500,4300]],[.14,1,[1800,3000,5000],.025]]);
-  bank.dry=click(.12,[[0,1,[2600,4200]]]);
   bank.shell=[4300,5100,6200].map(f=>synth(.3,(d,sr)=>{metal(d,sr,0,.7,[f,f*1.52],.03);metal(d,sr,.09,.4,[f*1.04,f*1.6],.025);metal(d,sr,.15,.2,[f*.97],.02)}));
 }
-function play(name,vol=1,{rate=1,delay=0,cut=0,pan=0,wet=0}={}){if(!ac||!bank[name])return;const src=ac.createBufferSource(),g=ac.createGain();
-  src.buffer=bank[name][Math.random()*bank[name].length|0];src.playbackRate.value=rate*rand(.95,1.05);g.gain.value=vol;let out=src;
+function play(name,vol=1,{rate=1,delay=0,cut=0,pan=0,wet=0}={}){if(!ac||!bank[name]||!bank[name].length)return;const src=ac.createBufferSource(),g=ac.createGain();
+  src.buffer=bank[name][Math.random()*bank[name].length|0];
+  const rBoost=name==='gun6'?1.18:name==='gun5'?.94:1;
+  src.playbackRate.value=rate*rBoost*rand(.96,1.04);g.gain.value=vol;let out=src;
   if(cut){const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=cut;out.connect(f);out=f}
   out.connect(g);let tail=g;if(pan&&ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=clamp(pan,-1,1);g.connect(p);tail=p}
-  const isGun=/^(gun|mag|rack|dry|shell)/.test(name);tail.connect(isGun?gunBus:fxBus);if(wet){const s=ac.createGain();s.gain.value=wet*(isGun?save.set.guns:save.set.fxv);tail.connect(s);s.connect(verbIn)}src.start(ac.currentTime+delay)}
+  const isGun=/^(gun|rel_|mag|rack|dry|shell)/.test(name);tail.connect(isGun?gunBus:fxBus);if(wet){const s=ac.createGain();s.gain.value=wet*(isGun?save.set.guns:save.set.fxv);tail.connect(s);s.connect(verbIn)}src.start(ac.currentTime+delay)}
 // a shot fired somewhere in the arena: quieter, duller, later and panned toward where it came from
 function farShot(i,pos,vol=1){const dx=pos.x-player.pos.x,dz=pos.z-player.pos.z,d=Math.hypot(dx,dz)||1;
-  play('gun'+i,vol*.55*distVol(pos),{cut:clamp(9000-d*170,900,8000),delay:Math.min(.18,d/340),pan:(dx*Math.cos(player.yaw)-dz*Math.sin(player.yaw))/d*.8,wet:.25})}
-function reloadSounds(i,time){play('magOut',.5,{rate:i===3?.6:1});play('magIn',.55,{delay:time*.6,rate:i===3?.65:1});if(i!==3&&i!==7)play('rack',.5,{delay:time*.85});if(i===7)sTone(120,900,time*.9,.08,'sawtooth')}
+  play('gun'+i,vol*.6*distVol(pos),{cut:clamp(9500-d*170,900,8500),delay:Math.min(.18,d/340),pan:(dx*Math.cos(player.yaw)-dz*Math.sin(player.yaw))/d*.8,wet:.28})}
+function reloadSounds(i,time){
+  if(i===7){sTone(120,900,time*.9,.08,'sawtooth');return}
+  const key=i===1?'rel_sg':i===2?'rel_sr':i===3?'rel_rl':'rel_ar';
+  if(bank[key]){const rate=bank[key][0].duration/Math.max(.6,time);play(key,.85,{rate:clamp(rate,.75,1.45)})}
+  else play('dry',.5);
+}
 const distVol=p=>clamp(1-p.distanceTo(player.pos)/60,.08,1);
 
 /* ---------- weapons ---------- */
@@ -1711,7 +1696,7 @@ function stepNades(dt){for(let i=nades.length-1;i>=0;i--){const n=nades[i],p=n.m
 function aimDistance(o,d){let t=rayWorld(o,d,150).t;for(const e of enemies){if(e.dead)continue;const h=rayEnemy(o,d,e);if(h&&h.t<t)t=h.t}return t}
 const reloadTime=i=>WEAPONS[i].reload*(pvp()?1:(1-.1*save.up.reload)*(myOp().reload||1));
 function reload(){const i=player.weapon;if(player.reloading>0||player.ammo[i]>=WEAPONS[i].mag)return;player.reloading=reloadTime(i);reloadSounds(i,player.reloading)}
-function setWeapon(i){if(i===player.weapon||!owns(i))return;player.weapon=i;if(!pvp()){save.weapon=i;persist()}player.reloading=0;player.cool=.3;player.recoil=0;play('rack',.35)}
+function setWeapon(i){if(i===player.weapon||!owns(i))return;player.weapon=i;if(!pvp()){save.weapon=i;persist()}player.reloading=0;player.cool=.3;player.recoil=0;play('dry',.48,{rate:.85})}
 
 const boltMat=glow(0xff7a30), orbMat=glow(0xff2a50), rocketMat=glow(0xffc040);
 function enemyShot(from,dir,speed,dmg,size=.07,mat=boltMat,boom=0){
