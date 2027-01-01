@@ -15,6 +15,7 @@ service cloud.firestore {
     //   - displayName: string (required, 1-40 chars)
     //   - photoURL: string | null (optional, http/https URL <= 500 chars or "")
     //   - tag: string (required, 4-12 chars, [A-Za-z0-9_-])
+    //   - profileDone: bool (optional)
     //   - updatedAt: timestamp | number (required, recent timestamp or epoch ms within skew window)
     //   - save: map (optional on initial profile write; strictly validated if present)
     //       - unlocked: int (optional, 1-100)
@@ -39,6 +40,17 @@ service cloud.firestore {
     //   - uid: string (required, immutable, == request.auth.uid, 1-128 chars)
     //   - name: string (required, 1-24 chars)
     //   - tag: string (required, immutable, == path {tag}, 4-12 chars, [A-Za-z0-9_-])
+    //   - photoURL: string | null (optional, http/https URL <= 500 chars or "")
+    //
+    // Collection: /usernames/{uname}
+    // Document ID: Lowercase username (2-24 chars, [a-z0-9_.-])
+    // Access: Authenticated exact-doc `get` only (`list` denied to prevent scraping);
+    //         owner-only create/update/delete. Contains NO PII (no email).
+    // Fields:
+    //   - uid: string (required, immutable, == request.auth.uid, 1-128 chars)
+    //   - name: string (required, 2-24 chars)
+    //   - uname: string (required, immutable, == path {uname}, 2-24 chars, [a-z0-9_.-])
+    //   - tag: string (required, 4-12 chars, [A-Za-z0-9_-])
     //   - photoURL: string | null (optional, http/https URL <= 500 chars or "")
     //
     // Subcollection: /users/{uid}/friends/{friendUid}
@@ -106,6 +118,13 @@ service cloud.firestore {
              tag.size() >= 4 &&
              tag.size() <= 12 &&
              tag.matches("^[A-Za-z0-9_-]{4,12}$");
+    }
+
+    function isValidUname(uname) {
+      return uname is string &&
+             uname.size() >= 2 &&
+             uname.size() <= 24 &&
+             uname.matches("^[a-z0-9_.-]{2,24}$");
     }
 
     function isValidEmail(email) {
@@ -212,7 +231,7 @@ service cloud.firestore {
     function isValidUser(data, uid) {
       return hasOnlyAllowedFields(data, [
                'uid', 'email', 'displayName', 'photoURL',
-               'tag', 'updatedAt', 'save'
+               'tag', 'profileDone', 'updatedAt', 'save'
              ]) &&
              hasRequiredFields(data, ['uid', 'displayName', 'tag', 'updatedAt']) &&
              isValidUid(data.uid) &&
@@ -221,6 +240,7 @@ service cloud.firestore {
              isValidString(data.displayName, 1, 40) &&
              isValidOptionalPhotoUrl(data, 'photoURL') &&
              isValidTag(data.tag) &&
+             (!('profileDone' in data) || data.profileDone is bool) &&
              isValidRecentTime(data.updatedAt) &&
              (!('save' in data) || isValidSave(data.save));
     }
@@ -232,6 +252,17 @@ service cloud.firestore {
              isValidString(data.name, 1, 24) &&
              isValidTag(data.tag) &&
              data.tag == tag &&
+             isValidOptionalPhotoUrl(data, 'photoURL');
+    }
+
+    function isValidUsername(data, uname) {
+      return hasOnlyAllowedFields(data, ['uid', 'name', 'uname', 'tag', 'photoURL']) &&
+             hasRequiredFields(data, ['uid', 'name', 'uname', 'tag']) &&
+             isValidUid(data.uid) &&
+             isValidString(data.name, 2, 24) &&
+             isValidUname(data.uname) &&
+             data.uname == uname &&
+             isValidTag(data.tag) &&
              isValidOptionalPhotoUrl(data, 'photoURL');
     }
 
@@ -300,6 +331,22 @@ service cloud.firestore {
                        request.resource.data.uid == request.auth.uid &&
                        areImmutableFieldsUnchanged(['uid', 'tag']) &&
                        isValidFriendTag(request.resource.data, tag);
+      allow delete: if isAuthenticated() &&
+                       resource.data.uid == request.auth.uid;
+    }
+
+    // 2b. Public-to-authenticated exact lowercase username lookup (NO email/PII, NO list scraping)
+    match /usernames/{uname} {
+      allow get: if isAuthenticated();
+      allow list: if false;
+      allow create: if isAuthenticated() &&
+                       isValidUsername(request.resource.data, uname) &&
+                       request.resource.data.uid == request.auth.uid;
+      allow update: if isAuthenticated() &&
+                       resource.data.uid == request.auth.uid &&
+                       request.resource.data.uid == request.auth.uid &&
+                       areImmutableFieldsUnchanged(['uid', 'uname']) &&
+                       isValidUsername(request.resource.data, uname);
       allow delete: if isAuthenticated() &&
                        resource.data.uid == request.auth.uid;
     }
