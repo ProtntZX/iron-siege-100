@@ -1,15 +1,17 @@
-/* ---------- accounts (Gmail / Google via Firebase) & friends ---------- */
+/* ---------- accounts (Gmail / Google via Firebase), profiles & friends ---------- */
 (function(){
   const FB_VER='10.14.1';
   const FB_CFG_KEY='is100_fb_cfg';
-  const cleanTag=s=>(String(s||'').toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,10));
+  const cleanTag=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,12);
+  const cleanUname=s=>String(s||'').trim().toLowerCase().replace(/[^a-z0-9_.-]/g,'').slice(0,12);
+  const cleanDisplay=s=>String(s||'').replace(/[^\p{L}\p{N} _.-]/gu,'').trim().slice(0,12);
   const genTag=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='IS-';for(let i=0;i<4;i++)s+=A[Math.random()*A.length|0];return s};
 
   save.ftag=cleanTag(save.ftag)||genTag();
   save.friends=Array.isArray(save.friends)?save.friends:[];
   if(typeof persist==='function')persist();
 
-  let fb={app:null,auth:null,db:null,modA:null,modF:null,user:null,ready:false,busy:false,note:'',requests:[],cloudTimer:null};
+  let fb={app:null,auth:null,db:null,modA:null,modF:null,user:null,ready:false,busy:false,note:'',requests:[],cloudTimer:null,oldUname:null,profileDone:false,searchHit:null};
   window.socialState=fb;
 
   function activeFbConfig(){
@@ -32,13 +34,14 @@
     const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
     document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch{}ta.remove();
   }
+  function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
-  /* ---- Account UI ---- */
+  /* ---- Account & Profile UI ---- */
   function renderAccount(){
     const btn=$('bAccount'),txtEl=$('accTag'),avEl=$('accAvatar');
     if(btn&&txtEl){
       if(fb.user){
-        txtEl.textContent=(fb.user.displayName||fb.user.email||'USER').split(' ')[0].slice(0,10).toUpperCase();
+        txtEl.textContent=(save.name||fb.user.displayName||'PLAYER').slice(0,10).toUpperCase();
         if(avEl&&fb.user.photoURL){avEl.src=fb.user.photoURL;avEl.style.display='block'}else if(avEl)avEl.style.display='none';
         btn.classList.add('signed');
       }else{
@@ -52,13 +55,18 @@
     $('accSignedOut').style.display=fb.user?'none':'flex';
     $('accSignedIn').style.display=fb.user?'flex':'none';
     $('accSetupBox').style.display=!fb.user&&!cfg?'flex':'none';
-    $('accStatus').textContent=fb.note||(fb.user?'Cloud save & real Gmail friends are active.':cfg?'Sign in with your Google / Gmail account to sync progress & friends across devices.':'Paste your free Firebase web config below (or add it to firebase-config.js) to enable Gmail Sign-In.');
+    $('accStatus').textContent=fb.note||(fb.user
+      ?(fb.profileDone?'Profile active! Customize your username or copy your Profile Code to add friends.':'Welcome! Choose your custom username and click SAVE PROFILE to create your profile.')
+      :cfg?'Sign in with your Google / Gmail account to create your profile, save progress & add friends.'
+      :'Paste your free Firebase web config below (or add it to firebase-config.js) to enable Gmail Sign-In.');
     $('bGoogleIn').disabled=fb.busy||!cfg;
     $('bGoogleIn').textContent=fb.busy?'CONNECTING…':(cfg?'SIGN IN WITH GOOGLE (GMAIL)':'GOOGLE SIGN-IN (SETUP NEEDED)');
     if(fb.user){
-      $('accName').textContent=fb.user.displayName||save.name;
+      $('accName').textContent=save.name||fb.user.displayName||'PLAYER';
       $('accEmail').textContent=fb.user.email||'';
       $('accProfTag').textContent=save.ftag;
+      const inp=$('accNameInput');
+      if(inp&&document.activeElement!==inp)inp.value=save.name||'';
       const pic=$('accPic');
       if(pic){if(fb.user.photoURL){pic.src=fb.user.photoURL;pic.style.display='block'}else pic.style.display='none'}
     }
@@ -82,11 +90,13 @@
       modAuth.onAuthStateChanged(fb.auth,async user=>{
         fb.user=user||null;
         if(user){
-          fb.note='Syncing cloud save…';renderAccount();
-          await syncOnSignIn(user);
+          fb.note='Loading your profile…';renderAccount();
+          const isNew=await syncOnSignIn(user);
           fb.note='';
-        }else{fb.requests=[]}
-        renderAccount();renderFriends();
+          renderAccount();renderFriends();
+          // Open profile setup automatically right after first sign-in so they can pick a custom username!
+          if(isNew&&state==='menu'){accFrom='menu';show('account');const inp=$('accNameInput');if(inp){inp.focus();inp.select()}}
+        }else{fb.requests=[];fb.oldUname=null;fb.profileDone=false;renderAccount();renderFriends()}
       });
       renderAccount();return true;
     }catch(e){
@@ -112,7 +122,7 @@
     try{await fb.modA.signOut(fb.auth);fb.note='Signed out.';renderAccount();renderFriends()}catch{}
   }
 
-  /* ---- Cloud Save & Profile ---- */
+  /* ---- Cloud Save & Custom Profile ---- */
   function packSave(){
     return{
       unlocked:save.unlocked||1,score:save.score||0,cash:save.cash||0,
@@ -123,32 +133,72 @@
       weapon:save.weapon||0,up:save.up||{dmg:0,hp:0,reload:0},name:save.name||'PLAYER',
     };
   }
-  async function pushCloudSave(){
+  async function pushCloudSave(markDone=false){
     if(!fb.user||!fb.db)return;
     const {doc,setDoc}=fb.modF;
     const u=fb.user;
+    if(markDone)fb.profileDone=true;
+    const disp=cleanDisplay(save.name||u.displayName||'PLAYER')||'PLAYER';
     try{
       await setDoc(doc(fb.db,'users',u.uid),{
-        uid:u.uid,email:u.email||null,displayName:(u.displayName||save.name||'PLAYER').slice(0,40),
-        photoURL:u.photoURL||null,tag:save.ftag,updatedAt:Date.now(),save:packSave(),
+        uid:u.uid,email:u.email||null,displayName:(u.displayName||disp).slice(0,40),
+        photoURL:u.photoURL||null,tag:save.ftag,profileDone:!!fb.profileDone,updatedAt:Date.now(),save:packSave(),
       },{merge:true});
       await setDoc(doc(fb.db,'friendTags',save.ftag),{
-        uid:u.uid,name:(save.name||u.displayName||'PLAYER').slice(0,24),tag:save.ftag,photoURL:u.photoURL||null,
+        uid:u.uid,name:disp.slice(0,24),tag:save.ftag,photoURL:u.photoURL||null,
       },{merge:true});
     }catch(e){console.warn('cloud save error',e)}
   }
+  async function saveCustomProfile(){
+    const inp=$('accNameInput'),msg=$('accMsg');
+    const desired=cleanDisplay(inp?inp.value:'');
+    const uname=cleanUname(desired);
+    if(!desired||uname.length<2){showToast(msg,'Username must be at least 2 letters or numbers.',false);return}
+    if(!fb.user||!fb.db){
+      save.name=desired;persist();if($('mpName'))$('mpName').value=save.name;
+      showToast(msg,'Profile saved locally as '+desired+'!',true);renderAccount();return;
+    }
+    const {doc,getDoc,setDoc,deleteDoc}=fb.modF;
+    showToast(msg,'Saving profile…',true);
+    try{
+      // Reserve unique lowercase username so friends can search by username!
+      const uRef=doc(fb.db,'usernames',uname);
+      const existing=await getDoc(uRef);
+      if(existing.exists()&&existing.data().uid!==fb.user.uid){
+        showToast(msg,'Username "'+desired+'" is already taken — try another!',false);return;
+      }
+      await setDoc(uRef,{
+        uid:fb.user.uid,name:desired,uname,tag:save.ftag,photoURL:fb.user.photoURL||null,
+      });
+      // Release old username if renamed
+      if(fb.oldUname&&fb.oldUname!==uname){
+        try{await deleteDoc(doc(fb.db,'usernames',fb.oldUname))}catch{}
+      }
+      fb.oldUname=uname;
+      save.name=desired;persist();if($('mpName'))$('mpName').value=save.name;
+      await pushCloudSave(true);
+      if(net&&net.room&&net.transport!=='none')net.room.presence({n:save.name,ft:save.ftag,on:1}).catch(()=>{});
+      showToast(msg,'Profile saved! Code: '+save.ftag,true);
+      renderAccount();renderFriends();
+    }catch(e){
+      showToast(msg,'Could not save profile: '+(e.code||e.message||e),false);
+    }
+  }
   window.onGameSave=()=>{
     if(!fb.user)return;
-    clearTimeout(fb.cloudTimer);fb.cloudTimer=setTimeout(pushCloudSave,1800);
+    clearTimeout(fb.cloudTimer);fb.cloudTimer=setTimeout(()=>pushCloudSave(false),1800);
   };
 
   async function syncOnSignIn(user){
     const {doc,getDoc,collection,getDocs,onSnapshot}=fb.modF;
+    let isNew=false;
     try{
       const snap=await getDoc(doc(fb.db,'users',user.uid));
       if(snap.exists()){
         const d=snap.data();
         if(d.tag)save.ftag=cleanTag(d.tag);
+        fb.profileDone=!!d.profileDone;
+        isNew=!fb.profileDone;
         if(d.save&&typeof d.save==='object'){
           const s=d.save;
           save.unlocked=Math.max(save.unlocked||1,s.unlocked||1);
@@ -158,18 +208,19 @@
           save.ops=[...new Set([...(save.ops||[0]),...(s.ops||[0])])];
           save.skins=[...new Set([...(save.skins||[0]),...(s.skins||[0])])];
           if(s.up)save.up={dmg:Math.max(save.up.dmg||0,s.up.dmg||0),hp:Math.max(save.up.hp||0,s.up.hp||0),reload:Math.max(save.up.reload||0,s.up.reload||0)};
-          if(s.name&&/^PLAYER\d+$/.test(save.name))save.name=txt(s.name);
+          if(s.name){save.name=cleanDisplay(s.name)||save.name;fb.oldUname=cleanUname(save.name)}
         }
-      }else if(user.displayName&&/^PLAYER\d+$/.test(save.name)){
-        save.name=txt(user.displayName.split(' ')[0]);
+      }else{
+        isNew=true;
+        if(user.displayName&&/^PLAYER\d+$/.test(save.name))save.name=cleanDisplay(user.displayName.split(' ')[0])||save.name;
       }
       persist();if(typeof refreshMenu==='function')refreshMenu();
-      await pushCloudSave();
+      await pushCloudSave(false);
 
       // Load friends from Firestore
       const fSnap=await getDocs(collection(fb.db,'users',user.uid,'friends'));
       const merged=new Map((save.friends||[]).map(f=>[cleanTag(f.tag),f]));
-      fSnap.forEach(docSnap=>{const f=docSnap.data();if(f&&f.tag)merged.set(cleanTag(f.tag),{tag:cleanTag(f.tag),name:txt(f.name),uid:f.uid,photoURL:f.photoURL||null})});
+      fSnap.forEach(docSnap=>{const f=docSnap.data();if(f&&f.tag)merged.set(cleanTag(f.tag),{tag:cleanTag(f.tag),name:cleanDisplay(f.name)||f.tag,uid:f.uid,photoURL:f.photoURL||null})});
       save.friends=[...merged.values()];persist();
 
       // Listen for incoming friend requests
@@ -177,9 +228,10 @@
         fb.requests=[];q.forEach(d=>fb.requests.push(d.data()));renderFriends();
       });
     }catch(e){console.warn('sync failed',e)}
+    return isNew;
   }
 
-  /* ---- Friends UI & Live Status ---- */
+  /* ---- Friends UI, Search by Username or Profile Code, Live Status ---- */
   function liveStatusOf(tag){
     if(typeof others!=='function')return{state:'off',label:'OFFLINE',game:null};
     const p=others().find(x=>x.presence&&cleanTag(x.presence.ft)===tag);
@@ -193,14 +245,36 @@
     return{state:'on',label:'ONLINE',game:null,name:txt(d.n)};
   }
 
+  function renderSearchResult(){
+    const box=$('frResult');if(!box)return;
+    const hit=fb.searchHit;
+    if(!hit){box.style.display='none';box.innerHTML='';return}
+    box.style.display='flex';
+    const st=liveStatusOf(cleanTag(hit.tag));
+    const already=save.friends.some(f=>cleanTag(f.tag)===cleanTag(hit.tag));
+    const row=document.createElement('div');row.className='frItem '+st.state;
+    const dot=document.createElement('i');dot.className='frDot '+st.state;
+    const info=document.createElement('div');info.className='frInfo';
+    const nm=document.createElement('b');nm.textContent=hit.name;
+    const sub=document.createElement('small');sub.textContent=hit.tag+' · '+st.label+(hit.src==='cloud'?' · PROFILE':'');
+    info.append(nm,sub);
+    const acts=document.createElement('div');acts.className='frActs';
+    const add=document.createElement('button');
+    add.textContent=already?'ADDED':'ADD FRIEND';add.disabled=already;
+    add.onclick=()=>confirmAddFriend(hit);
+    acts.append(add);row.append(dot,info,acts);
+    box.replaceChildren(row);
+  }
+
   let frKey='';
   function renderFriends(){
     const el=$('friends');if(!el)return;
     $('frMyTag').textContent=save.ftag;
+    renderSearchResult();
     const reqs=fb.requests||[];
     const rows=(save.friends||[]).map(f=>{
       const st=liveStatusOf(cleanTag(f.tag));
-      return{tag:cleanTag(f.tag),name:st.name||txt(f.name)||cleanTag(f.tag),uid:f.uid||null,st};
+      return{tag:cleanTag(f.tag),name:st.name||cleanDisplay(f.name)||cleanTag(f.tag),uid:f.uid||null,st};
     });
     rows.sort((a,b)=>({game:0,on:1,off:2}[a.st.state]-{game:0,on:1,off:2}[b.st.state]));
     const key=JSON.stringify([save.ftag,!!fb.user,reqs.length,rows]);if(key===frKey)return;frKey=key;
@@ -233,42 +307,79 @@
       const rm=document.createElement('button');rm.className='alt';rm.textContent='✕';rm.title='Remove friend';
       rm.onclick=()=>removeFriend(r);
       acts.append(rm);row.append(dot,info,acts);return row;
-    }):[(()=>{const d=document.createElement('div');d.className='frEmpty';d.textContent='No friends added yet. Share your tag '+save.ftag+' or add a friend above!';return d})()]));
+    }):[(()=>{const d=document.createElement('div');d.className='frEmpty';d.textContent='No friends added yet. Search by username or Profile Code above!';return d})()]));
   }
-  function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
-  async function addFriendByTag(){
-    const inp=$('frInput'),msg=$('frMsg'),tag=cleanTag(inp.value);
-    if(!tag||tag.length<4){showToast(msg,'Enter a valid Friend Tag (e.g. IS-4K9M).',false);return}
-    if(tag===save.ftag){showToast(msg,"That's your own Friend Tag!",false);return}
-    if(save.friends.some(f=>cleanTag(f.tag)===tag)){showToast(msg,'Already on your friends list.',false);return}
+  async function searchFriend(){
+    const inp=$('frInput'),msg=$('frMsg'),raw=(inp.value||'').trim();
+    fb.searchHit=null;renderSearchResult();
+    if(raw.length<2){showToast(msg,'Enter a username or Profile Code (e.g. IS-4K9M).',false);return}
+    const asTag=cleanTag(raw);
+    const asUname=cleanUname(raw);
+    if(asTag===save.ftag||asUname===cleanUname(save.name)){showToast(msg,"That's your own profile!",false);return}
 
-    let name=tag,uid=null,photoURL=null;
-    const live=typeof others==='function'?others().find(x=>x.presence&&cleanTag(x.presence.ft)===tag):null;
-    if(live&&live.presence.n)name=txt(live.presence.n);
-
+    showToast(msg,'Searching…',true);
+    // 1. Check live online players first (works even without Google Sign-In!)
+    if(typeof others==='function'){
+      const live=others().find(x=>x.presence&&(cleanTag(x.presence.ft)===asTag||cleanUname(x.presence.n)===asUname));
+      if(live&&live.presence.ft){
+        fb.searchHit={tag:cleanTag(live.presence.ft),name:cleanDisplay(live.presence.n)||asTag,uid:null,photoURL:null,src:'live'};
+        showToast(msg,'Player found online!',true);renderSearchResult();return;
+      }
+    }
+    // 2. Check Firestore by Profile Code AND by Username!
     if(fb.user&&fb.db){
+      const {doc,getDoc}=fb.modF;
       try{
-        const {doc,getDoc,setDoc}=fb.modF;
-        const snap=await getDoc(doc(fb.db,'friendTags',tag));
-        if(snap.exists()){
-          const d=snap.data();name=txt(d.name||name);uid=d.uid;photoURL=d.photoURL||null;
-          if(uid!==fb.user.uid){
-            await setDoc(doc(fb.db,'friendRequests',uid,'incoming',fb.user.uid),{
-              fromUid:fb.user.uid,fromName:save.name,fromTag:save.ftag,fromPhoto:fb.user.photoURL||null,createdAt:Date.now(),
-            });
+        if(asTag.length>=4){
+          const snap=await getDoc(doc(fb.db,'friendTags',asTag));
+          if(snap.exists()){
+            const d=snap.data();
+            if(d.uid===fb.user.uid){showToast(msg,"That's your own profile!",false);return}
+            fb.searchHit={tag:cleanTag(d.tag),name:cleanDisplay(d.name)||d.tag,uid:d.uid,photoURL:d.photoURL||null,src:'cloud'};
+            showToast(msg,'Profile found!',true);renderSearchResult();return;
           }
-          await setDoc(doc(fb.db,'users',fb.user.uid,'friends',uid),{uid,name,tag,photoURL,addedAt:Date.now()});
-          showToast(msg,'Friend added & request sent to '+name+'!',true);
-        }else{
-          showToast(msg,'Saved '+tag+' (not registered with Gmail yet — shows live when online).',true);
         }
+        if(asUname.length>=2){
+          const uSnap=await getDoc(doc(fb.db,'usernames',asUname));
+          if(uSnap.exists()){
+            const d=uSnap.data();
+            if(d.uid===fb.user.uid){showToast(msg,"That's your own profile!",false);return}
+            fb.searchHit={tag:cleanTag(d.tag),name:cleanDisplay(d.name)||d.tag,uid:d.uid,photoURL:d.photoURL||null,src:'cloud'};
+            showToast(msg,'Profile found!',true);renderSearchResult();return;
+          }
+        }
+      }catch(e){
+        showToast(msg,'Search error: '+(e.code||e.message),false);return;
+      }
+    }
+    // 3. Fallback: allow saving an offline Profile Code directly (like IS-4K9M)
+    if(/^IS-[A-Z0-9]{4}$/.test(asTag)){
+      fb.searchHit={tag:asTag,name:asTag,uid:null,photoURL:null,src:'tag'};
+      showToast(msg,'Offline tag — add now to see when they come online!',true);renderSearchResult();return;
+    }
+    showToast(msg,fb.user?'No player found with that username or Profile Code.':'Sign in with Google to search offline profiles (or enter a code like IS-4K9M).',false);
+  }
+
+  async function confirmAddFriend(hit){
+    const msg=$('frMsg');
+    if(!hit||save.friends.some(f=>cleanTag(f.tag)===cleanTag(hit.tag))){showToast(msg,'Already on your friends list.',false);return}
+    if(fb.user&&fb.db&&hit.uid&&hit.uid!==fb.user.uid){
+      try{
+        const {doc,setDoc}=fb.modF;
+        await setDoc(doc(fb.db,'friendRequests',hit.uid,'incoming',fb.user.uid),{
+          fromUid:fb.user.uid,fromName:save.name,fromTag:save.ftag,fromPhoto:fb.user.photoURL||null,createdAt:Date.now(),
+        });
+        await setDoc(doc(fb.db,'users',fb.user.uid,'friends',hit.uid),{
+          uid:hit.uid,name:hit.name,tag:hit.tag,photoURL:hit.photoURL||null,addedAt:Date.now(),
+        });
+        showToast(msg,'Friend added & request sent to '+hit.name+'!',true);
       }catch(e){showToast(msg,'Saved locally ('+(e.code||e.message)+')',false)}
     }else{
-      showToast(msg,'Added '+name+' ('+tag+') — live status appears when online!',true);
+      showToast(msg,'Added '+hit.name+' ('+hit.tag+')!',true);
     }
-
-    save.friends.push({tag,name,uid,photoURL});persist();inp.value='';frKey='';renderFriends();
+    save.friends.push({tag:hit.tag,name:hit.name,uid:hit.uid||null,photoURL:hit.photoURL||null});
+    persist();$('frInput').value='';fb.searchHit=null;frKey='';renderFriends();
   }
 
   async function acceptRequest(r){
@@ -276,11 +387,11 @@
     const {doc,setDoc,deleteDoc}=fb.modF;
     try{
       await setDoc(doc(fb.db,'users',fb.user.uid,'friends',r.fromUid),{
-        uid:r.fromUid,name:txt(r.fromName),tag:cleanTag(r.fromTag),photoURL:r.fromPhoto||null,addedAt:Date.now(),
+        uid:r.fromUid,name:cleanDisplay(r.fromName)||r.fromTag,tag:cleanTag(r.fromTag),photoURL:r.fromPhoto||null,addedAt:Date.now(),
       });
       await deleteDoc(doc(fb.db,'friendRequests',fb.user.uid,'incoming',r.fromUid));
       if(!save.friends.some(f=>cleanTag(f.tag)===cleanTag(r.fromTag))){
-        save.friends.push({tag:cleanTag(r.fromTag),name:txt(r.fromName),uid:r.fromUid,photoURL:r.fromPhoto||null});persist();
+        save.friends.push({tag:cleanTag(r.fromTag),name:cleanDisplay(r.fromName)||r.fromTag,uid:r.fromUid,photoURL:r.fromPhoto||null});persist();
       }
       frKey='';renderFriends();
     }catch(e){showToast($('frMsg'),'Could not accept: '+(e.message||e),false)}
@@ -317,9 +428,12 @@
   let accFrom='menu',frFrom='menu';
   if($('bAccount'))$('bAccount').onclick=()=>{accFrom=$('mp').classList.contains('on')?'mp':'menu';renderAccount();show('account')};
   if($('bAccBack'))$('bAccBack').onclick=()=>show(accFrom);
+  if($('bAccFriends'))$('bAccFriends').onclick=()=>{frFrom='account';fb.searchHit=null;frKey='';renderFriends();show('friends')};
   if($('bGoogleIn'))$('bGoogleIn').onclick=googleSignIn;
   if($('bGoogleOut'))$('bGoogleOut').onclick=googleSignOut;
-  if($('bCloudSync'))$('bCloudSync').onclick=async()=>{fb.note='Syncing…';renderAccount();await pushCloudSave();fb.note='Cloud save synced!';renderAccount()};
+  if($('bSaveProfile'))$('bSaveProfile').onclick=saveCustomProfile;
+  if($('accNameInput'))$('accNameInput').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')saveCustomProfile()};
+  if($('bCloudSync'))$('bCloudSync').onclick=async()=>{fb.note='Syncing…';renderAccount();await pushCloudSave(false);fb.note='Cloud save synced!';renderAccount()};
   if($('bSaveFbCfg'))$('bSaveFbCfg').onclick=async()=>{
     const raw=($('fbCfgInput').value||'').trim(),msg=$('accStatus');
     try{
@@ -337,11 +451,11 @@
     }catch(e){showToast(msg,'Invalid config: '+(e.message||e),false)}
   };
 
-  if($('bFriends1'))$('bFriends1').onclick=()=>{frFrom='menu';frKey='';renderFriends();show('friends')};
-  if($('bFriendsMp'))$('bFriendsMp').onclick=()=>{frFrom='mp';frKey='';renderFriends();show('friends')};
+  if($('bFriends1'))$('bFriends1').onclick=()=>{frFrom='menu';fb.searchHit=null;frKey='';renderFriends();show('friends')};
+  if($('bFriendsMp'))$('bFriendsMp').onclick=()=>{frFrom='mp';fb.searchHit=null;frKey='';renderFriends();show('friends')};
   if($('bFrBack'))$('bFrBack').onclick=()=>show(frFrom);
-  if($('bFrAdd'))$('bFrAdd').onclick=addFriendByTag;
-  if($('frInput'))$('frInput').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')addFriendByTag()};
+  if($('bFrAdd'))$('bFrAdd').onclick=searchFriend;
+  if($('frInput'))$('frInput').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')searchFriend()};
   if($('bFrCopy'))$('bFrCopy').onclick=()=>copyText(save.ftag,$('bFrCopy'),'COPIED!');
   if($('bAccCopyTag'))$('bAccCopyTag').onclick=()=>copyText(save.ftag,$('bAccCopyTag'),'COPIED!');
   if($('bCopyInvite'))$('bCopyInvite').onclick=()=>{
@@ -350,9 +464,7 @@
     copyText(url,$('bCopyInvite'),'LINK COPIED!');
   };
 
-  // Refresh friends live statuses every 1.2s while the Friends screen is open
   setInterval(()=>{if($('friends')&&$('friends').classList.contains('on'))renderFriends()},1200);
-  // Periodically publish online presence so saved friends see you ONLINE even in the main menu
   setInterval(()=>{
     if(net&&net.room&&!net.game&&net.transport!=='none'){
       net.room.presence({n:save.name,ft:save.ftag,on:1}).catch(()=>{});
