@@ -468,20 +468,39 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
 
 /* ===== RESPONSIVE ===== */
 @media (max-width:900px){.hint,.chip.wide,#slots{display:none}}
-@media (max-height:480px){
-  #menu.on{padding:8px 0 8px 3vw}.lobby{gap:6px;width:min(340px,44vw)}#menu .logo{max-height:26vh}
-  #bPlay{padding:6px 14px}#bPlay b{font-size:20px}#bMulti{padding:6px 12px;font-size:12px}
-  #menu #diff span{display:none}#menu #diff button{padding:5px 6px}#menu .tiles button{padding:6px 2px}.tiles svg{width:18px;height:18px}
-  .mission{padding:8px 12px;right:10px;bottom:10px}.mission img,.mission p{display:none}.mission h3{font-size:16px}
-  .chip{padding:3px 10px}.chip b{font-size:15px}
+@media (max-height:520px){
+  #menu.on{padding:44px 12px 10px 3vw}.lobby{gap:5px;width:min(340px,46vw)}#menu .logo{max-height:24vh}
+  #bPlay{padding:6px 12px}#bPlay b{font-size:19px}#bPlay small{font-size:10px}#bMulti{padding:6px 10px;font-size:11px}
+  #menu #diff span{display:none}#menu #diff button{padding:5px 4px;font-size:10px}#menu .tiles{gap:5px}#menu .tiles button{padding:5px 2px;font-size:9.5px;letter-spacing:.04em}.tiles svg{width:17px;height:17px}
+  .topbar{top:6px;right:10px;gap:5px}.chip{padding:3px 9px;min-width:66px}.chip b{font-size:14px}.chip small{font-size:9px}.chip.acc img{width:18px;height:18px}
+  .mission{padding:7px 10px;right:10px;bottom:8px;width:min(240px,36vw)}.mission img,.mission p{display:none}.mission h3{font-size:15px}
   #radar{width:82px;height:82px;top:48px}#compass{width:30vw}#boss{top:42px}#slots,#gunImg,#feed{display:none}
   #ammo{min-width:116px}#ammo b{font-size:34px}#top{font-size:11px;min-width:140px}#top b{font-size:16px}
   #tJump{right:22px;bottom:184px;width:48px;height:48px}#tReload{right:112px;bottom:142px;width:50px;height:50px}#tFire{bottom:86px}#tNade{right:196px;bottom:88px;width:50px;height:50px}#tSwap{right:206px;bottom:20px;width:52px;height:52px}
   .panel{padding:6px 10px}#grid button{height:48px;font-size:19px}#select{gap:7px}#select h2{font-size:22px}#end{gap:7px}#stars{font-size:34px}#stats b{font-size:20px}
 }
 @media (orientation:portrait){
-  #menu.on{align-items:center;justify-content:flex-end;padding:74px 0 22px;background:linear-gradient(0deg,rgba(4,7,12,.94) 0%,rgba(4,8,14,.74) 40%,transparent 64%)}
-  .lobby{width:min(410px,92vw);margin:0}#menu .logo{max-height:16vh}.mission,.hint{display:none}.topbar{left:10px;right:10px;justify-content:center;flex-wrap:wrap}
+  #menu.on{
+    align-items:flex-start;justify-content:center;padding:54px 10px 14px 12px;
+    background:linear-gradient(90deg,rgba(4,7,12,.92) 0%,rgba(4,8,14,.74) 44%,rgba(4,8,14,.14) 68%,transparent 100%);
+  }
+  .lobby{width:min(220px,54vw);margin:auto 0;gap:7px}
+  #menu .logo{max-height:17vh}
+  #bPlay{padding:8px 10px}#bPlay b{font-size:18px;letter-spacing:.18em}#bPlay small{font-size:9px;letter-spacing:.1em}
+  #bMulti{padding:8px 8px;font-size:11px;letter-spacing:.1em;gap:6px}
+  #menu #diff span{font-size:9px;letter-spacing:.14em}
+  #menu #diff button{padding:6px 2px;font-size:10px;letter-spacing:.06em}
+  #menu .tiles{grid-template-columns:repeat(2,1fr);gap:5px}
+  #menu .tiles button{padding:7px 2px;font-size:10px;letter-spacing:.06em}
+  .tiles svg{width:17px;height:17px}
+  .topbar{top:8px;left:8px;right:8px;gap:4px;justify-content:space-between;flex-wrap:nowrap}
+  .chip{padding:3px 7px;min-width:0;flex:1;text-align:center}.chip small{font-size:8px;letter-spacing:.1em}.chip b{font-size:13px}
+  .chip.acc{flex:1.25;justify-content:center;padding:3px 6px}.chip.acc b{font-size:10px}.chip.acc img{width:16px;height:16px}
+  .chip.net{flex:.95;justify-content:center;padding:3px 5px}.chip.net b{font-size:10px}
+  .mission{display:block;right:8px;bottom:12px;width:41vw;padding:8px 10px}
+  .mission small{font-size:8px;letter-spacing:.14em}.mission h3{font-size:13px;letter-spacing:.06em}
+  .mission .pips{margin:5px 0;gap:2px}.mission .pips i{height:4px}
+  .mission img,.mission p,.hint{display:none}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -702,8 +721,8 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="firebase-config.js?v=5"></script>
-<script src="game.js?v=5"></script>
-<script src="social.js?v=5"></script>
+<script src="firebase-config.js?v=6"></script>
+<script src="game.js?v=6"></script>
+<script src="social.js?v=6"></script>
 </body>
 </html>
