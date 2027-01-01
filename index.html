@@ -245,12 +245,63 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
 #diff span{width:100%;font-size:11px;letter-spacing:.22em;color:var(--muted);font-weight:700;text-align:left;padding-left:2px}
 #diff button{flex:1;min-width:0;padding:8px 6px;font-size:12px;background:rgba(12,20,30,.72);border-color:rgba(140,175,200,.26);box-shadow:none}
 #diff button.on{background:linear-gradient(125deg,#ff9e2c,#c4440e);border-color:#ffca7a;color:#fff}
-.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;width:100%}
 #menu .tiles button{
-  min-width:0;padding:11px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;
+  min-width:0;padding:10px 2px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;letter-spacing:.1em;
   background:linear-gradient(160deg,rgba(18,30,42,.82),rgba(8,12,18,.88));border-color:var(--line);
 }
-.tiles svg{width:24px;height:24px;fill:var(--amber-hot)}
+.tiles svg{width:22px;height:22px;fill:var(--amber-hot)}
+.chip.acc{cursor:pointer;display:flex;align-items:center;gap:8px;min-width:0;padding:5px 12px;border-bottom-color:var(--cyan);pointer-events:auto}
+.chip.acc:hover{border-color:var(--amber)}
+.chip.acc.signed{border-bottom-color:var(--emerald)}
+.chip.acc img{width:22px;height:22px;border-radius:50%;object-fit:cover;display:none;border:1px solid rgba(255,255,255,.35)}
+.chip.acc b{font-size:12px;letter-spacing:.14em}
+#account,#friends{gap:12px}
+#accCard,#frCard{
+  display:flex;flex-direction:column;align-items:center;gap:12px;width:min(540px,100%);
+  background:var(--glass);border:1px solid var(--line);padding:18px 20px;clip-path:var(--cut);
+  box-shadow:0 12px 32px rgba(0,0,0,.5);
+}
+#accSignedOut,#accSignedIn,#accSetupBox,#frReqBox{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
+#accPic{width:64px;height:64px;border-radius:50%;border:2px solid var(--emerald);object-fit:cover;display:none}
+#bGoogleIn{
+  background:#fff;color:#111;border-color:#d0d8e0;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:340px;
+  font-weight:700;letter-spacing:.08em;
+}
+#fbCfgInput{
+  width:100%;min-height:84px;background:rgba(5,9,14,.9);color:#dce8f2;border:1px solid rgba(140,180,205,.35);
+  padding:8px 10px;font:500 12px monospace;resize:vertical;-webkit-user-select:text;user-select:text;outline:none;
+}
+.frRow{display:flex;gap:8px;width:100%;align-items:center;justify-content:center}
+.frRow input{
+  flex:1;min-width:0;font:700 16px var(--disp);letter-spacing:.1em;text-transform:uppercase;color:#fff;
+  background:rgba(6,10,16,.9);border:1px solid rgba(140,180,205,.38);padding:9px 12px;clip-path:var(--cut-sm);
+  -webkit-user-select:text;user-select:text;outline:none;
+}
+.frRow input:focus{border-color:var(--cyan)}
+.frRow button{min-width:0;padding:9px 18px;font-size:13px}
+.frTagBox{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;
+  padding:10px 14px;background:rgba(12,26,38,.78);border:1px solid rgba(56,226,255,.35);clip-path:var(--cut-sm);
+}
+.frTagBox b{font-family:var(--disp);font-size:22px;letter-spacing:.18em;color:var(--cyan)}
+.frTagBox button{min-width:0;padding:7px 14px;font-size:12px}
+#frList,#frReqList{display:flex;flex-direction:column;gap:7px;width:100%;max-height:260px;overflow:auto}
+.frItem{
+  display:flex;align-items:center;gap:10px;padding:9px 12px;text-align:left;
+  background:rgba(255,255,255,.045);border:1px solid rgba(150,190,215,.22);border-left:3px solid var(--muted);clip-path:var(--cut-sm);
+}
+.frItem.on{border-left-color:var(--emerald)}.frItem.game{border-left-color:var(--amber)}
+.frDot{width:9px;height:9px;border-radius:50%;flex-shrink:0;background:#5d6b7a}
+.frDot.on{background:var(--emerald);box-shadow:0 0 8px var(--emerald)}
+.frDot.game{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+.frInfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.frInfo b{font-family:var(--disp);font-size:15px;letter-spacing:.08em;color:#fff}
+.frInfo small{font-size:11px;letter-spacing:.1em;color:var(--muted)}
+.frActs{display:flex;gap:6px}.frActs button{min-width:0;padding:6px 12px;font-size:12px}
+.frEmpty{color:var(--muted);font-size:13px;padding:12px 4px;letter-spacing:.04em}
+#frMsg{font-size:13px;min-height:18px}
+#bCopyInvite{background:linear-gradient(125deg,#1d87a8,#0f4868);border-color:#68e5ff;min-width:0;padding:8px 18px;font-size:13px}
 
 .topbar{position:absolute;top:14px;right:18px;display:flex;gap:8px;align-items:stretch}
 .chip{
@@ -471,11 +522,13 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
     <div id="diff"><span>ENEMY STRENGTH</span><button data-d="easy">EASY</button><button data-d="normal">NORMAL</button><button data-d="hard">HARD</button></div>
     <div class="tiles">
       <button class="alt" id="bShop1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h13V6h3v2h2v4h-7l-1 2h-2l1 5H8l-1-5H3z"/></svg><span>ARMORY</span></button>
+      <button class="alt" id="bFriends1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm7-1a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-3.3 3.1-6 7-6s7 2.7 7 6v1H2zm15 1v-1c0-1.6-.6-3.1-1.6-4.3.5-.1 1-.2 1.6-.2 2.8 0 5 1.8 5 4v1.5z"/></svg><span>FRIENDS</span></button>
       <button class="alt" id="bSelect"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h2v2h12l-3 4 3 4H7v8H5z"/></svg><span>LEVELS</span></button>
       <button class="alt" id="bSet1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.5 3 2 1 2.7-1.5 2 3.5-2.4 1.8v2.4l2.4 1.8-2 3.5L16.500 16l-2 1-.5 3h-4l-.5-3-2-1-2.700 1.500-2-3.500 2.400-1.800v-2.4L2.800 8l2-3.5L7.500 6l2-1zM12 8.5a3.5 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z"/></svg><span>SETTINGS</span></button>
     </div>
   </div>
   <div class="topbar">
+    <div class="chip acc" id="bAccount" role="button" tabindex="0"><img id="accAvatar" alt=""><b id="accTag">SIGN IN</b></div>
     <div class="chip net wait" id="mNetChip"><i></i><b id="mNetTag">…</b></div>
     <div class="chip"><small>CREDITS</small><b id="mCash"></b></div>
     <div class="chip"><small>SCORE</small><b id="mScore"></b></div>
@@ -547,15 +600,56 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
   <div id="mpFind">
     <label>YOUR NAME <input id="mpName" maxlength="12" autocomplete="off" spellcheck="false"></label>
     <div class="row2"><button id="bHostDm">NEW DEATHMATCH</button><button id="bHostCo">NEW CO-OP</button></div>
+    <button class="alt" id="bFriendsMp" style="min-width:0;padding:8px 18px;font-size:13px">FRIENDS &amp; JOIN</button>
     <h3>OPEN GAMES</h3>
     <div id="mpGames" class="mplist"></div>
   </div>
   <div id="mpSquad">
     <div id="mpPlayers" class="mplist"></div>
+    <button id="bCopyInvite">COPY INVITE LINK</button>
     <div id="mpPick"><button class="alt" id="mpPrev" aria-label="Previous">&#9664;</button><b id="mpMap"></b><button class="alt" id="mpNext" aria-label="Next">&#9654;</button></div>
     <button id="mpStart">START MATCH</button>
   </div>
   <button class="alt" id="mpBack">BACK</button>
+</div>
+
+<div class="screen" id="account">
+  <h2>ACCOUNT</h2>
+  <p id="accStatus" role="status"></p>
+  <div id="accCard">
+    <div id="accSignedOut">
+      <button id="bGoogleIn">SIGN IN WITH GOOGLE (GMAIL)</button>
+      <div id="accSetupBox">
+        <p style="font-size:13px">To enable real Gmail Sign-In + Cloud Save: create a free project at <b>console.firebase.google.com</b>, enable <b>Google Auth + Firestore</b>, add <b>iron-siege-100.onrender.com</b> to Authorized Domains, and paste your <b>firebaseConfig</b> here (or in <code>firebase-config.js</code>):</p>
+        <textarea id="fbCfgInput" placeholder='{ "apiKey": "...", "authDomain": "...", "projectId": "...", "appId": "..." }'></textarea>
+        <button class="alt" id="bSaveFbCfg" style="min-width:0;padding:8px 18px;font-size:13px">SAVE FIREBASE CONFIG</button>
+      </div>
+    </div>
+    <div id="accSignedIn">
+      <img id="accPic" alt="">
+      <h3 id="accName" style="color:#fff;font-size:20px"></h3>
+      <p id="accEmail" style="font-size:13px"></p>
+      <div class="frTagBox"><div><small style="display:block;font-size:10px;letter-spacing:.18em;color:var(--muted)">YOUR FRIEND TAG</small><b id="accProfTag"></b></div><button class="alt" id="bAccCopyTag">COPY</button></div>
+      <div class="row2"><button class="alt" id="bCloudSync">SYNC SAVE</button><button id="bGoogleOut">SIGN OUT</button></div>
+    </div>
+  </div>
+  <button class="alt" id="bAccBack">BACK</button>
+</div>
+
+<div class="screen" id="friends">
+  <h2>FRIENDS</h2>
+  <div id="frCard">
+    <div class="frTagBox"><div><small style="display:block;font-size:10px;letter-spacing:.18em;color:var(--muted)">YOUR FRIEND TAG</small><b id="frMyTag"></b></div><button class="alt" id="bFrCopy">COPY TAG</button></div>
+    <div class="frRow">
+      <input id="frInput" placeholder="Enter Friend Tag (e.g. IS-4K9M)" maxlength="10" autocomplete="off" spellcheck="false" aria-label="Friend tag">
+      <button id="bFrAdd">ADD</button>
+    </div>
+    <div id="frMsg"></div>
+    <div id="frReqBox"><h3>FRIEND REQUESTS</h3><div id="frReqList"></div></div>
+    <h3>SQUAD LIST</h3>
+    <div id="frList"></div>
+  </div>
+  <button class="alt" id="bFrBack">BACK</button>
 </div>
 
 <div class="screen" id="end">
@@ -568,6 +662,8 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="firebase-config.js"></script>
 <script src="game.js"></script>
+<script src="social.js"></script>
 </body>
 </html>
