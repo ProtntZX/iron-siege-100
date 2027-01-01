@@ -1973,7 +1973,7 @@ function hud(){
 }
 
 /* ---------- screens & input ---------- */
-addEventListener('click',e=>{if(e.target.closest('.screen button')){initAudio();sTone(520,900,.05,.12,'triangle')}},true);
+addEventListener('click',e=>{if(e.target.closest('.screen button')){initAudio()}},true);
 function show(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);
   $('hud').classList.toggle('on',state==='play'&&!id||id===null);$('touch').classList.toggle('on',touchMode&&id===null);if(id===null)applyLayout();if(id)$('scope').style.display='none'}
 const canvas=$('game');
@@ -2144,7 +2144,7 @@ for(const b of document.querySelectorAll('#tabs button'))b.onclick=()=>{shopTab=
 function buildShop(){
   $('wallet').textContent=save.cash.toLocaleString()+' CREDITS';const box=$('cards');box.innerHTML='';
   let cur='';for(const b of document.querySelectorAll('#tabs button'))b.classList.toggle('on',b.dataset.t===shopTab);
-  const card=(html,label,can,act,eq)=>{if(cur!==shopTab)return;const d=document.createElement('div');d.className='card'+(eq?' eq':'');d.innerHTML=html;const b=document.createElement('button');b.textContent=label;b.disabled=!can;b.onclick=()=>{initAudio();act();persist();sTone(700,1300,.12,.2);buildShop()};d.appendChild(b);box.appendChild(d)};
+  const card=(html,label,can,act,eq)=>{if(cur!==shopTab)return;const d=document.createElement('div');d.className='card'+(eq?' eq':'');d.innerHTML=html;const b=document.createElement('button');b.textContent=label;b.disabled=!can;b.onclick=()=>{initAudio();act();persist();buildShop()};d.appendChild(b);box.appendChild(d)};
   const buy=(n,fn)=>()=>{save.cash-=n;fn()};
   const stat=(n,v)=>`<div class="stat">${n}<i style="--v:${clamp(v*100,6,100)}%"></i></div>`;
   const section=t=>cur=t;
