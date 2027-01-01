@@ -611,12 +611,34 @@
 
   /* ---- Chat / Messaging System + Abusive Language Filter (#) ---- */
   const BAD_WORDS=[
-    'motherfucker','muthafucka','fucker','fuck','fuk','fck','shit','bullshit','bitch','bastard','asshole','dickhead','dick','pussy','cunt','whore','slut','cock','wanker','nigger','nigga','faggot','fag','retard','stfu','wtf','porn','boobs','blowjob','handjob',
-    'madarchod','maderchod','bhenchod','behenchod','bc','mc','bhosdike','bhosdi','bsdk','chutiya','chutiye','chutia','chut','gandu','gaandu','gaand','harami','haramkhor','kamina','kamine','kutte','kutta','kutti','randi','lund','lauda','loda','lodu','bkl','mkc','bkm','tmkc','saala','sala','suar','jhatu','jhant','tatti','bakchod','bakchodi','chodu','chudai','chod'
+    'motherfucker','muthafucka','mofo','fucker','fuck','fuk','fck','phuck','shit','bullshit','bitch','bastard','asshole','dickhead','dick','pussy','cunt','whore','slut','cock','wanker','nigger','nigga','faggot','fag','retard','stfu','wtf','porn','porno','boobs','boob','tits','tit','blowjob','handjob','sex','sexy','sexx','nude','nudes','xxx','nsfw','hentai','anal','penis','vagina','dildo','rape','rapist','horny','ass',
+    'madarchod','madharchod','maderchod','madarchodh','madharchodh','mc','mkc','tmkc','maakichut','makichut',
+    'bhenchod','behenchod','bhanchod','behenchodd','bhenchodh','bc','bkl','bkm','behenkelode','bhenkelode','bklode',
+    'bhosdike','bhosadike','bhosdi','bhosadi','bhosri','bsdk','bhosdiwale','bhosadiwala','bhosad',
+    'chutiya','chutiye','chutia','chutiyapa','chutmarike','chut','choot','chooth',
+    'gandu','gaandu','gand','gaand','gandwa','gandfat','gandmasti',
+    'harami','haramkhor','haramzada','haramzadi','kamina','kamine','kaminey','kamini',
+    'kutta','kutte','kutti','kutiya','kuttiya','randi','randwa','rand','raand','chinal','chinaal',
+    'lund','lauda','laude','loda','lode','lodu','lawda','lawde','lavda','lavde',
+    'bhadwa','bhadwe','bhadwi','dalla','dalle','suar','jhatu','jhant','jhantu','tatti','bakchod','bakchodi','chodu','chudai','chod','chodo','chodna','chakka','hijra','tharki','nalayak','pelo','pelna','mutthal','mutth','muth','tmkbf','lulli','jhantbaal'
+  ];
+  const BAD_PATTERNS=[
+    /m+[\s.*_-]*[a@4]+[\s.*_-]*[dt]h?[\s.*_-]*[a@4e3]+[\s.*_-]*r+[\s.*_-]*c+h+[\s.*_-]*[o0u]+[\s.*_-]*[dt]h?/gi,
+    /b+[\s.*_-]*[a@4e3]*h?[\s.*_-]*[a@4e3]*n+[\s.*_-]*c+h+[\s.*_-]*[o0u]+[\s.*_-]*[dt]h?/gi,
+    /\bb+h?[\s.*_-]*[o0]+[\s.*_-]*[s$5]+[\s.*_-]*[a@4]*[dr]+[\s.*_-]*[i1e3]+(?:k+[e3]*|w+[a@4]+l+[a@4e3]*)\b/gi,
+    /c+h+[\s.*_-]*[u0o]+[\s.*_-]*t+[\s.*_-]*[i1]+[\s.*_-]*y+[\s.*_-]*[a@4e3]/gi,
+    /\bg+[\s.*_-]*[a@4]+[\s.*_-]*n+[\s.*_-]*d+(?:[u0o]+|w+[a@4]+)?\b/gi,
+    /\br+[\s.*_-]*[a@4]+[\s.*_-]*n+[\s.*_-]*d+(?:[i1]+|w+[a@4]+)\b/gi,
+    /\bl+[\s.*_-]*[a@4o0u]*[uvw]*d+[a@4e3u]+\b/gi,
+    /\bs+[\s.*_-]*[e3]+[\s.*_-]*x+(?:y+|i+e+|e+s+)?\b/gi,
+    /f+[\s.*_-]*[u*]+[\s.*_-]*c+[\s.*_-]*k+/gi,
+    /(मादरचोद|मदरचोद|बहनचोद|भेनचोद|भोसड़ीके|भोसडीके|भोसड़ी|चूतिया|चुतिया|चूत|गांडू|गांड|रंडी|लंड|लौड़ा|हरामी|कमीना|कमीने|कुत्ता|कुत्ते|कुत्ती|सूअर|बकचोद|चोदू|चुदाई|चोद|झाटू|टट्टी|भड़वा|छक्का|हिजड़ा|सेक्सी|सेक्स)/g,
   ];
   const BAD_RE=new RegExp('\\b('+BAD_WORDS.map(w=>w.split('').map(c=>c+'+').join('[\\s.*_-]*')).join('|')+')\\b','gi');
   function censorText(raw){
-    return String(raw||'').replace(BAD_RE,m=>m.replace(/[^\s]/g,'#'));
+    let s=String(raw||'').replace(BAD_RE,m=>m.replace(/[^\s]/g,'#'));
+    for(const re of BAD_PATTERNS)s=s.replace(re,m=>m.replace(/[^\s]/g,'#'));
+    return s;
   }
 
   let chat={open:false,ch:'world',dmTag:null,dmName:'',unread:0,world:[],squad:[],dms:{}};
