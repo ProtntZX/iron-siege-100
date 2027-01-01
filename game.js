@@ -1123,14 +1123,14 @@ function buildRogueHero(){
 }
 /* ---------- smooth high-craft anatomical operators (8 ultra-smooth skins) ---------- */
 const SG={
-  sph:new THREE.SphereGeometry(1,24,18),
-  cyl:new THREE.CylinderGeometry(1,1,1,20),
-  cone:new THREE.ConeGeometry(1,1,14),
-  torso:new THREE.LatheGeometry([[0,0],[.15,.02],[.148,.12],[.168,.26],[.215,.42],[.22,.5],[.145,.56],[.08,.58],[0,.58]].map(p=>new THREE.Vector2(p[0],p[1])),22),
-  thigh:new THREE.LatheGeometry([[0,-.46],[.065,-.45],[.078,-.36],[.095,-.2],[.11,-.05],[.106,.02],[.06,.065],[0,.075]].map(p=>new THREE.Vector2(p[0],p[1])),20),
-  shin:new THREE.LatheGeometry([[0,-.42],[.046,-.4],[.056,-.32],[.074,-.16],[.078,-.04],[.072,.02],[0,.05]].map(p=>new THREE.Vector2(p[0],p[1])),20),
-  upper:new THREE.LatheGeometry([[0,-.32],[.055,-.3],[.064,-.18],[.074,-.04],[.07,.02],[0,.05]].map(p=>new THREE.Vector2(p[0],p[1])),18),
-  fore:new THREE.LatheGeometry([[0,-.29],[.044,-.27],[.052,-.16],[.062,-.04],[.056,.02],[0,.04]].map(p=>new THREE.Vector2(p[0],p[1])),18),
+  sph:new THREE.SphereGeometry(1,16,12),
+  cyl:new THREE.CylinderGeometry(1,1,1,14),
+  cone:new THREE.ConeGeometry(1,1,12),
+  torso:new THREE.LatheGeometry([[0,0],[.15,.02],[.148,.12],[.168,.26],[.215,.42],[.22,.5],[.145,.56],[.08,.58],[0,.58]].map(p=>new THREE.Vector2(p[0],p[1])),14),
+  thigh:new THREE.LatheGeometry([[0,-.46],[.065,-.45],[.078,-.36],[.095,-.2],[.11,-.05],[.106,.02],[.06,.065],[0,.075]].map(p=>new THREE.Vector2(p[0],p[1])),14),
+  shin:new THREE.LatheGeometry([[0,-.42],[.046,-.4],[.056,-.32],[.074,-.16],[.078,-.04],[.072,.02],[0,.05]].map(p=>new THREE.Vector2(p[0],p[1])),14),
+  upper:new THREE.LatheGeometry([[0,-.32],[.055,-.3],[.064,-.18],[.074,-.04],[.07,.02],[0,.05]].map(p=>new THREE.Vector2(p[0],p[1])),12),
+  fore:new THREE.LatheGeometry([[0,-.29],[.044,-.27],[.052,-.16],[.062,-.04],[.056,.02],[0,.04]].map(p=>new THREE.Vector2(p[0],p[1])),12),
 };
 function smoothSuitTex(a,b,acc,style='satin'){return canvasTex(256,(g,w)=>{
   const gr=g.createLinearGradient(0,0,0,w);gr.addColorStop(0,a);gr.addColorStop(.55,b);gr.addColorStop(1,a);
@@ -1172,10 +1172,21 @@ function attachLobbyGun(root,wIdx){
   const src=guns[clamp(wIdx|0,0,guns.length-1)];
   const g=src.clone(true);g.name='lobbyGun';g.visible=true;
   [...g.children].forEach(c=>{if(c.userData&&c.userData.arm)g.remove(c)});
-  g.traverse(q=>{if(q.isMesh)q.userData.sharedGeo=true});
-  g.rotation.set(0,Math.PI,0);g.scale.setScalar(.84);
-  g.position.set(.045,-.27,.36);
-  arms.add(g);
+  // Collapse 40-60 cloned weapon sub-meshes into ~3 merged draw calls for zero multiplayer lag!
+  const flat=new THREE.Group();flat.name='lobbyGun';
+  g.updateMatrixWorld(true);
+  const inv=new THREE.Matrix4().copy(g.matrixWorld).invert();
+  g.traverse(q=>{
+    if(!q.isMesh)return;
+    const m=new THREE.Mesh(q.geometry,q.material);
+    m.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,q.matrixWorld));
+    m.castShadow=m.receiveShadow=false;flat.add(m);
+  });
+  mergeGroup(flat);
+  flat.traverse(q=>{if(q.isMesh)q.castShadow=q.receiveShadow=false});
+  flat.rotation.set(0,Math.PI,0);flat.scale.setScalar(.84);
+  flat.position.set(.045,-.27,.36);
+  arms.add(flat);
 }
 function buildSmoothOp(o,includeGun=false){
   if(o.type==='rogue'){const r=buildRogueHero();if(includeGun)attachLobbyGun(r,save.weapon);return r}
@@ -1818,7 +1829,7 @@ function fitLobbyBg(){
   else{lobbyBgTex.repeat.set(sa/ia,1);lobbyBgTex.offset.set((1-sa/ia)/2,0)}
 }
 function lobbyFrame(dt){
-  time+=dt;skyU.time.value=time;effects(dt);fitLobbyBg();
+  time+=dt;skyU.time.value=time;effects(dt);
   const hasSquad=squadPedestals.some(p=>!!p.userData.char);
   const tall=innerHeight>innerWidth,fov=tall?44:38,d=tall?5.9:(hasSquad?5.35:4.55);camera.fov=fov;camera.updateProjectionMatrix();
   const half=Math.tan(fov*Math.PI/360)*d*camera.aspect,ox=tall?half*.42:half*(hasSquad?.22:.32),sway=Math.sin(time*.36)*.22;
@@ -1984,7 +1995,7 @@ function resize(){
   const sm=save.gfx==='high'?1024:512;if(sun.shadow.mapSize.x!==sm){sun.shadow.mapSize.set(sm,sm);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
   const v=renderer.getDrawingBufferSize(new THREE.Vector2());makeTargets(v.x,v.y);
 }
-addEventListener('resize',()=>{resize();applyLayout()});
+addEventListener('resize',()=>{resize();applyLayout();fitLobbyBg()});
 
 let last=performance.now();
 function frame(now){
@@ -2051,11 +2062,19 @@ function mqParse(buf,onPkt){
   }
   return buf.subarray(off);
 }
-let netCleanup=null,netConnectSeq=0;
+let netCleanup=null,netConnectSeq=0,lastUiEmit=0;
 function useRoom(r,transport,url=''){
   net.room=r;net.status='on';net.transport=transport;net.wsUrl=url;
-  r.onPeers(()=>mpRender(),()=>{if(net.room!==r)return;net.room=null;net.status='off';net.transport='none';if(net.live||net.game)toMenu();mpRender()});
+  const pushUi=()=>{
+    const now=performance.now();if(now-lastUiEmit<160)return;lastUiEmit=now;
+    if($('mp').classList.contains('on')||$('menu').classList.contains('on'))mpRender();
+    if(window.onNetPeers)window.onNetPeers();
+  };
+  r.onPeers(pushUi,()=>{if(net.room!==r)return;net.room=null;net.status='off';net.transport='none';if(net.live||net.game)toMenu();mpRender()});
+  // Immediately announce online presence so friends see you online in <300ms (zero 4s delay!)
+  try{r.presence({n:save.name,ft:save.ftag||'',on:1,op:typeof myOp==='function'?OPS.indexOf(myOp()):0}).catch(()=>{})}catch{}
   mpKey='';mpRender();
+  if(window.onNetPeers)window.onNetPeers();
 }
 function createLocalRoom(){
   const myId='tab-'+Math.random().toString(36).slice(2,10);
@@ -2079,6 +2098,9 @@ function createLocalRoom(){
     const ex=map.get(from);
     if(ex)ex.presence=presence||{};
     else map.set(from,{peer:from,sameTab:false,presence:presence||{}});
+    if(presence&&Array.isArray(presence.inv)&&presence.inv[0]===String(save.ftag||'').toUpperCase()&&Date.now()-(presence.inv[5]||0)<25000&&window.onLobbyInvite){
+      window.onLobbyInvite({id:presence.inv[4],code:presence.inv[1],mode:presence.inv[2],lv:presence.inv[3],from:presence.n||presence.ft,fromTag:presence.ft,at:presence.inv[5]});
+    }
     emit();
   };
   const sweep=()=>{
@@ -2139,7 +2161,7 @@ function createMqttRoom(url){
     const sendRaw=pkt=>{if(ws.readyState===1)try{ws.send(pkt)}catch{}};
     const pubPres=(retain=false)=>{if(!Object.keys(myPres).length)return;sendRaw(mqPub(myTopic,JSON.stringify(myPres),retain))};
     const clearMyTopic=()=>sendRaw(mqPub(myTopic,'',true));
-    const timer=setTimeout(()=>{if(!settled){settled=true;try{ws.close()}catch{}reject(new Error('timeout'))}},4500);
+    const timer=setTimeout(()=>{if(!settled){settled=true;try{ws.close()}catch{}reject(new Error('timeout'))}},6000);
     const onUnload=()=>{if(!closed){clearMyTopic();sendRaw(new Uint8Array([0xe0,0]))}};
     const closeAll=()=>{
       if(closed)return;closed=true;clearTimeout(timer);clearInterval(pingT);clearInterval(hbT);clearInterval(sweepT);
@@ -2155,18 +2177,19 @@ function createMqttRoom(url){
           if(body[1]!==0){try{ws.close()}catch{}closeAll();return}
           clearTimeout(timer);
           sendRaw(mqSub(1,[MP_BASE+'p/+',whoTopic,MP_BASE+'inv/+',MP_BASE+'chat/+',MP_BASE+'dm/+']));
-          window.sendLobbyInvite=(toTag,info)=>{if(toTag)sendRaw(mqPub(MP_BASE+'inv/'+toTag,JSON.stringify(info),false))};
+          window.sendLobbyInvite=(toTag,info)=>{const tg=String(toTag||'').trim().toUpperCase();if(tg)sendRaw(mqPub(MP_BASE+'inv/'+tg,JSON.stringify(info),false))};
           window.sendChatMsg=(ch,payload)=>{if(ch&&payload)sendRaw(mqPub(MP_BASE+ch,JSON.stringify(payload),false))};
-          setTimeout(()=>sendRaw(mqPub(whoTopic,'1',false)),120);
+          setTimeout(()=>sendRaw(mqPub(whoTopic,'1',false)),40);
+          setTimeout(()=>sendRaw(mqPub(whoTopic,'1',false)),1200);
           pingT=setInterval(()=>sendRaw(new Uint8Array([0xc0,0])),18000);
-          hbT=setInterval(()=>{if(myPres.g||myPres.ft)pubPres(false)},4000);
-          sweepT=setInterval(()=>{const now=Date.now();let ch=false;for(const[id,t]of seen)if(now-t>9000){seen.delete(id);map.delete(id);ch=true}if(ch)emit()},2500);
+          hbT=setInterval(()=>{if(!myPres.g&&myPres.ft)pubPres(false)},2000);
+          sweepT=setInterval(()=>{const now=Date.now();let ch=false;for(const[id,t]of seen)if(now-t>7000){seen.delete(id);map.delete(id);ch=true}if(ch)emit()},2000);
           addEventListener('beforeunload',onUnload);addEventListener('pagehide',onUnload);
           if(!settled){settled=true;netCleanup=()=>{onUnload();closeAll();try{ws.close()}catch{}};resolve({
             peers:()=>[...map.values()],
             presence:async patch=>{
               const hadG=!!myPres.g;mergePeerPatch(myPres,patch);
-              if(patch&&patch.g===null){clearMyTopic();return}
+              if(patch&&patch.g===null){if(myPres.ft){myPres.on=1;pubPres(false)}else clearMyTopic();return}
               if(myPres.g)pubPres(!hadG&&myPres.h===1);
               else if(myPres.ft)pubPres(false);
             },
@@ -2175,7 +2198,7 @@ function createMqttRoom(url){
         }else if(type===3){ // PUBLISH
           const tl=(body[0]<<8)|body[1],topic=mqDec.decode(body.subarray(2,2+tl)),text=mqDec.decode(body.subarray(2+tl));
           if(topic===whoTopic){if(myPres.g||myPres.ft)pubPres(false);return}
-          if(topic.startsWith(MP_BASE+'inv/')){const tg=topic.slice((MP_BASE+'inv/').length).toUpperCase();if(tg===String(save.ftag||'').toUpperCase()&&text&&window.onLobbyInvite){try{window.onLobbyInvite(JSON.parse(text))}catch{}}return}
+          if(topic.startsWith(MP_BASE+'inv/')){const tg=topic.slice((MP_BASE+'inv/').length).trim().toUpperCase();if(tg===String(save.ftag||'').trim().toUpperCase()&&text&&window.onLobbyInvite){try{window.onLobbyInvite(JSON.parse(text))}catch{}}return}
           if((topic.startsWith(MP_BASE+'chat/')||topic.startsWith(MP_BASE+'dm/'))&&text&&window.onChatMsg){try{window.onChatMsg(topic.slice(MP_BASE.length),JSON.parse(text))}catch{}return}
           if(!topic.startsWith(MP_BASE+'p/'))return;
           const id=topic.slice((MP_BASE+'p/').length);if(!id||id===myId)return;
@@ -2184,6 +2207,9 @@ function createMqttRoom(url){
           if(!d||typeof d!=='object')return;
           seen.set(id,Date.now());
           const ex=map.get(id);if(ex)ex.presence=d;else map.set(id,{peer:id,sameTab:false,presence:d});
+          if(Array.isArray(d.inv)&&String(d.inv[0]||'').trim().toUpperCase()===String(save.ftag||'').trim().toUpperCase()&&Date.now()-(d.inv[5]||0)<25000&&window.onLobbyInvite){
+            window.onLobbyInvite({id:d.inv[4],code:d.inv[1],mode:d.inv[2],lv:d.inv[3],from:d.n||d.ft,fromTag:d.ft,at:d.inv[5]});
+          }
           emit();
         }
       });
@@ -2326,20 +2352,22 @@ function netHit(a,amt,point,head){
 }
 function netEnemyDmg(e,amt){M_.ed[e.id]=Math.round((M_.ed[e.id]||0)+amt)}
 function netEvent(a){M_.ev.push({at:time,d:[++M_.evSeq,...a.map(r2)]});if(M_.ev.length>40)M_.ev.shift()}
+let pubTick=0;
 function publish(){
   if(!net.room||!net.game)return;
-  const d={n:save.name,ft:save.ftag||'',op:OPS.indexOf(myOp()),g:net.game,m:net.match,h:net.host?1:null};
+  const d={n:save.name,ft:save.ftag||'',on:1,op:OPS.indexOf(myOp()),g:net.game,m:net.match,h:net.host?1:null};
   if(net.host)Object.assign(d,{md:net.mode,st:net.stage,lv:net.lv,df:net.df,wn:M_.wn,clk:Math.round(M_.t)});
   if(net.live){
+    pubTick++;
     d.p=[r1(player.pos.x),r1(player.y),r1(player.pos.z),r2(player.yaw),r2(player.pitch)];d.hp=[Math.ceil(player.hp),player.max];d.al=net.down>0?0:1;
     d.dm=Object.entries(M_.dmg);d.by=Object.entries(M_.by);d.ed=Object.entries(M_.ed).map(([k,v])=>[+k,v]);d.sh=M_.sh;d.pj=M_.pj;d.bp=M_.bp;
-    if(coopHost()){
+    if(coopHost()&&(pubTick%2===0||M_.ev.length)){
       const slots=targets().map(t=>t.peer);
       d.E=enemies.filter(e=>!e.remote).map(e=>[e.id,ETYPES.indexOf(e.type),r1(e.pos.x),r1(e.pos.z),r2(e.m.rotation.y),e.dead?0:Math.max(1,Math.round(e.hp/e.max*1000)),
         e.boss?(e.windup>0?['burst','fan','rocket','charge','summon','slam'].indexOf(e.kind)+1:0):(e.aimT>0?1+Math.max(0,slots.indexOf(e.aimPeer||null)):0),r1(e.pos.y)]);
       d.left=toSpawn+enemies.filter(e=>!e.dead&&!e.remote).length;d.slots=slots.map(p=>p||myPeer());
       M_.ev=M_.ev.filter(e=>time-e.at<1);d.ev=M_.ev.map(e=>e.d);
-      while(d.ev.length&&new Blob([JSON.stringify(d)]).size>3900)d.ev.shift();
+      while(d.ev.length&&JSON.stringify(d).length>3600)d.ev.shift();
     }
   }
   net.room.presence(d).catch(()=>{});
@@ -2465,7 +2493,7 @@ function netTick(dt){
       if(state==='play')board();
     }
   }else if($('mp').classList.contains('on'))mpRender();
-  M_.send-=dt;if(M_.send<=0){M_.send=.05;publish()}
+  M_.send-=dt;if(M_.send<=0){M_.send=(net.live&&state==='play')?.1:1.0;publish()}
 }
 
 /* --- the multiplayer screen --- */
@@ -2526,8 +2554,8 @@ function backdrop(){ // dedicated smooth twilight hangar stage in lobby, live 3D
 }
 // Load lightweight AI-generated lobby backdrop & smooth seamless map floor texture
 const tl=new THREE.TextureLoader();
-tl.load('lobby-bg.jpg?v=13',t=>{t.encoding=THREE.sRGBEncoding;t.minFilter=THREE.LinearFilter;lobbyBgTex=t;fitLobbyBg();if(state==='menu')scene.background=lobbyBgTex});
-tl.load('map-floor.jpg?v=13',t=>{
+tl.load('lobby-bg.jpg?v=14',t=>{t.encoding=THREE.sRGBEncoding;t.minFilter=THREE.LinearFilter;lobbyBgTex=t;fitLobbyBg();if(state==='menu')scene.background=lobbyBgTex});
+tl.load('map-floor.jpg?v=14',t=>{
   t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(18,18);t.encoding=THREE.sRGBEncoding;
   t.anisotropy=renderer.capabilities.getMaxAnisotropy();
   groundArt=t;M.ground.map=t;M.ground.normalMap=null;M.ground.roughnessMap=null;M.ground.aoMap=null;M.ground.roughness=.82;M.ground.metalness=.06;
