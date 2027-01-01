@@ -301,6 +301,16 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
 .frActs{display:flex;gap:6px}.frActs button{min-width:0;padding:6px 12px;font-size:12px}
 .frEmpty{color:var(--muted);font-size:13px;padding:12px 4px;letter-spacing:.04em}
 #frMsg{font-size:13px;min-height:18px}
+#accProfEdit{display:flex;gap:8px;width:100%;align-items:center}
+#accNameInput{
+  flex:1;min-width:0;font:700 17px var(--disp);letter-spacing:.08em;color:#fff;
+  background:rgba(6,10,16,.9);border:1px solid rgba(140,180,205,.38);padding:9px 12px;clip-path:var(--cut-sm);
+  -webkit-user-select:text;user-select:text;outline:none;
+}
+#accNameInput:focus{border-color:var(--cyan)}
+#accProfEdit button{min-width:0;padding:9px 16px;font-size:13px}
+#accMsg{font-size:13px;min-height:18px;color:var(--emerald)}
+#frResult{width:100%;display:none;flex-direction:column;gap:7px}
 #bCopyInvite{background:linear-gradient(125deg,#1d87a8,#0f4868);border-color:#68e5ff;min-width:0;padding:8px 18px;font-size:13px}
 
 .topbar{position:absolute;top:14px;right:18px;display:flex;gap:8px;align-items:stretch}
@@ -629,8 +639,15 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
       <img id="accPic" alt="">
       <h3 id="accName" style="color:#fff;font-size:20px"></h3>
       <p id="accEmail" style="font-size:13px"></p>
-      <div class="frTagBox"><div><small style="display:block;font-size:10px;letter-spacing:.18em;color:var(--muted)">YOUR FRIEND TAG</small><b id="accProfTag"></b></div><button class="alt" id="bAccCopyTag">COPY</button></div>
-      <div class="row2"><button class="alt" id="bCloudSync">SYNC SAVE</button><button id="bGoogleOut">SIGN OUT</button></div>
+      <div style="width:100%;text-align:left;font-size:11px;letter-spacing:.18em;color:var(--muted);font-weight:700">CUSTOM USERNAME (FOR FRIENDS &amp; MATCHES)</div>
+      <div id="accProfEdit">
+        <input id="accNameInput" maxlength="12" placeholder="Choose username" autocomplete="off" spellcheck="false" aria-label="Custom username">
+        <button id="bSaveProfile">SAVE PROFILE</button>
+      </div>
+      <div id="accMsg"></div>
+      <div class="frTagBox"><div><small style="display:block;font-size:10px;letter-spacing:.18em;color:var(--muted)">YOUR PROFILE CODE</small><b id="accProfTag"></b></div><button class="alt" id="bAccCopyTag">COPY</button></div>
+      <div class="row2"><button id="bAccFriends" style="background:linear-gradient(125deg,#1da7c4,#11557a);border-color:#68e5ff">ADD / VIEW FRIENDS</button><button class="alt" id="bCloudSync">SYNC SAVE</button></div>
+      <button class="alt" id="bGoogleOut" style="min-width:0;padding:8px 18px;font-size:12px">SIGN OUT</button>
     </div>
   </div>
   <button class="alt" id="bAccBack">BACK</button>
@@ -639,12 +656,13 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
 <div class="screen" id="friends">
   <h2>FRIENDS</h2>
   <div id="frCard">
-    <div class="frTagBox"><div><small style="display:block;font-size:10px;letter-spacing:.18em;color:var(--muted)">YOUR FRIEND TAG</small><b id="frMyTag"></b></div><button class="alt" id="bFrCopy">COPY TAG</button></div>
+    <div class="frTagBox"><div><small style="display:block;font-size:10px;letter-spacing:.18em;color:var(--muted)">YOUR PROFILE CODE</small><b id="frMyTag"></b></div><button class="alt" id="bFrCopy">COPY CODE</button></div>
     <div class="frRow">
-      <input id="frInput" placeholder="Enter Friend Tag (e.g. IS-4K9M)" maxlength="10" autocomplete="off" spellcheck="false" aria-label="Friend tag">
-      <button id="bFrAdd">ADD</button>
+      <input id="frInput" placeholder="Username or Profile Code (e.g. IS-4K9M)" maxlength="16" autocomplete="off" spellcheck="false" aria-label="Search username or profile code">
+      <button id="bFrAdd">SEARCH</button>
     </div>
     <div id="frMsg"></div>
+    <div id="frResult"></div>
     <div id="frReqBox"><h3>FRIEND REQUESTS</h3><div id="frReqList"></div></div>
     <h3>SQUAD LIST</h3>
     <div id="frList"></div>
@@ -662,8 +680,8 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="firebase-config.js?v=3"></script>
-<script src="game.js?v=3"></script>
-<script src="social.js?v=3"></script>
+<script src="firebase-config.js?v=4"></script>
+<script src="game.js?v=4"></script>
+<script src="social.js?v=4"></script>
 </body>
 </html>
