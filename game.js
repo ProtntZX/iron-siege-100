@@ -21,8 +21,8 @@ save.cash=save.cash||0;save.frags=save.frags??3;save.plates=save.plates||0;save.
 save.set=Object.assign({sens:1,ads:1,touch:1,invert:false,master:.8,guns:1,fxv:1,mute:false,fixedStick:false,opacity:1},save.set);
 save.layout=save.layout||{};
 if(!save.gfx)save.gfx='medium';
-if(!save.perfLight){save.perfLight=1;if(save.gfx==='high')save.gfx='medium';persist()}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+if(!save.perfLight){save.perfLight=1;if(save.gfx==='high')save.gfx='medium';persist()}
 
 /* multiplayer state (the code is near the end) */
 const net={room:null,status:'wait',transport:'none',wsUrl:'',game:null,host:false,mode:null,live:false,match:0,lv:1,df:'normal',down:0,prot:0,eid:0};
