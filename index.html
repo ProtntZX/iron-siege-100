@@ -4,7 +4,12 @@
 <meta charset="utf-8">
 <title>Iron Siege 100</title>
 <meta name="claude:search" content="Iron Siege 100 is a 3D first-person shooter played in the browser. You clear 100 levels of hostile soldiers and drones, with a mech boss every tenth level, with eight guns, frag grenades and an armory shop for buying weapons and upgrades, and optional blood effects. It has lit, shadowed combat arenas that change by sector, with keyboard, mouse and touch controls. It also has online multiplayer for up to four players, with deathmatch and co-op modes.">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#05070b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json?v=23">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 /* ===== IRON SIEGE 100 · TACTICAL DESIGN SYSTEM ===== */
@@ -604,6 +609,21 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
   .mission img,.mission p,.hint{display:none}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* ===== LANDSCAPE ROTATE PROMPT FOR PORTRAIT PHONES ===== */
+#rotateOverlay{
+  display:none;position:fixed;inset:0;z-index:10000;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;
+  background:radial-gradient(circle at 50% 42%,rgba(22,36,54,.98),rgba(5,7,11,.99));
+}
+.rotIcon{width:54px;height:86px;border:3px solid var(--cyan);border-radius:10px;position:relative;box-shadow:0 0 22px rgba(56,226,255,.35);animation:rotPhone 2s ease-in-out infinite}
+.rotIcon::after{content:"";position:absolute;bottom:6px;left:50%;transform:translateX(-50%);width:16px;height:3px;border-radius:2px;background:var(--amber)}
+@keyframes rotPhone{0%,20%{transform:rotate(0deg)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0deg)}}
+#rotateOverlay h2{font-family:var(--disp);font-size:22px;letter-spacing:.14em;color:#fff}
+#rotateOverlay p{max-width:290px;font-size:14px;color:var(--muted);line-height:1.4}
+#bRotateLock{min-width:220px;font-size:15px;padding:12px 24px}
+#bRotateSkip{background:none;border:none;box-shadow:none;color:var(--muted);font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:6px 12px;min-width:0;cursor:pointer}
+@media (max-width:900px) and (orientation:portrait){
+  body:not(.skipRotate) #rotateOverlay{display:flex}
+}
 </style>
 </head>
 <body>
@@ -858,8 +878,16 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
   </div>
 </div>
 
-<script src="firebase-config.js?v=22"></script>
-<script src="game.js?v=22"></script>
-<script src="social.js?v=22"></script>
+<div id="rotateOverlay" role="dialog" aria-label="Rotate device to landscape">
+  <div class="rotIcon"></div>
+  <h2>PLAY HORIZONTAL</h2>
+  <p>Rotate your phone sideways (landscape) for the full-screen Free Fire style view &amp; smooth controls.</p>
+  <button id="bRotateLock">ROTATE FULLSCREEN</button>
+  <button id="bRotateSkip">Continue vertical</button>
+</div>
+
+<script src="firebase-config.js?v=23"></script>
+<script src="game.js?v=23"></script>
+<script src="social.js?v=23"></script>
 </body>
 </html>
