@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="manifest.json?v=34">
+<link rel="manifest" href="manifest.json?v=35">
 <link rel="apple-touch-icon" href="icon-192.png?v=24">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -323,6 +323,63 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
 }
 .tiles svg{width:22px;height:22px;fill:var(--cyan);filter:drop-shadow(0 0 6px rgba(56,226,255,.45));transition:fill .15s,filter .15s}
 #menu .tiles button:hover:not(:disabled) svg{fill:#fff;filter:drop-shadow(0 0 10px rgba(120,242,255,.85))}
+#menuExtras{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
+#menuExtras button{
+  min-width:0;padding:8px 10px;font-size:11px;letter-spacing:.14em;position:relative;
+  background:linear-gradient(150deg,rgba(14,38,58,.82),rgba(6,16,28,.9));border:1px solid rgba(56,226,255,.32);clip-path:var(--cut-sm);box-shadow:none;
+}
+#misBadge{display:none;position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:var(--emerald);box-shadow:0 0 10px var(--emerald)}
+#misBadge.on{display:block;animation:dotPulse 1.2s infinite}
+#hudMic{
+  display:none;position:fixed;left:14px;bottom:148px;z-index:12;min-width:0;padding:6px 12px;font-size:11px;
+  letter-spacing:.12em;pointer-events:auto;border:1px solid rgba(56,226,255,.42);background:rgba(8,18,30,.85);
+}
+#hudMic.show{display:inline-flex;align-items:center;gap:6px}
+#hudMic.on,#bMic.on{border-color:var(--emerald);background:rgba(12,62,42,.9);color:#d7ffe9;box-shadow:0 0 14px rgba(64,227,140,.45)}
+#bMic{min-width:0;padding:7px 14px;font-size:12px;letter-spacing:.12em}
+#bHostTdm{background:linear-gradient(125deg,#0c78d4,#5e22a8);border-color:#96f3ff}
+#mvpCard{
+  display:none;width:min(420px,92vw);padding:12px 18px;align-items:center;justify-content:space-between;gap:12px;
+  background:linear-gradient(135deg,rgba(12,52,82,.9),rgba(6,18,34,.94));border:1px solid var(--cyan);
+  border-left:4px solid #ffd54a;clip-path:var(--cut);box-shadow:0 0 26px rgba(56,226,255,.28);text-align:left;
+}
+#mvpCard.on{display:flex}
+#mvpCard b{display:block;font-family:var(--disp);font-size:20px;color:#fff;letter-spacing:.08em}
+#mvpCard small{font-size:10px;letter-spacing:.22em;color:#ffd54a;font-weight:700}
+#mvpCard span{font-family:var(--disp);font-size:13px;color:var(--cyan);letter-spacing:.1em;white-space:nowrap}
+#misCard,#lbCard{
+  display:flex;flex-direction:column;align-items:center;gap:10px;width:min(560px,100%);
+  background:var(--glass);border:1px solid var(--line);border-top:2px solid var(--cyan);padding:16px 18px;clip-path:var(--cut);
+  box-shadow:0 12px 32px rgba(0,0,0,.55);
+}
+#streakRow{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;width:100%}
+.stDay{padding:7px 2px;background:rgba(255,255,255,.04);border:1px solid rgba(120,205,240,.2);clip-path:var(--cut-sm);font-size:10px;letter-spacing:.06em;color:var(--muted)}
+.stDay b{display:block;font-family:var(--disp);font-size:12px;color:#fff}
+.stDay.done{border-color:var(--emerald);background:rgba(64,227,140,.14);color:#9fffcb}
+.stDay.now{border-color:var(--cyan);background:rgba(56,226,255,.18);box-shadow:0 0 12px rgba(56,226,255,.28)}
+.misItem,.lbRow{
+  display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;text-align:left;
+  background:rgba(255,255,255,.045);border:1px solid rgba(120,205,240,.2);border-left:3px solid var(--cyan);clip-path:var(--cut-sm);
+}
+.misItem.done{border-left-color:var(--emerald)}
+.misMeta{flex:1;min-width:0}
+.misMeta b{display:block;font-family:var(--disp);font-size:13.5px;letter-spacing:.08em;color:#fff}
+.misMeta small{font-size:11px;color:var(--muted)}
+.misBar{height:5px;background:rgba(255,255,255,.12);margin-top:4px;overflow:hidden}
+.misBar i{display:block;height:100%;background:linear-gradient(90deg,#0c78d4,#38e2ff)}
+.misItem button{min-width:0;padding:7px 14px;font-size:11px;letter-spacing:.1em}
+#lbTabs{display:flex;gap:6px;width:100%;justify-content:center}
+#lbTabs button{min-width:0;flex:1;padding:7px 12px;font-size:12px;background:rgba(14,22,32,.76);border-color:var(--line);box-shadow:none}
+#lbTabs button.on{background:linear-gradient(125deg,#1cc3f5,#0e58a8);border-color:#96f3ff;color:#fff}
+#lbList{display:flex;flex-direction:column;gap:6px;width:100%;max-height:320px;overflow:auto}
+.lbRank{width:28px;text-align:center;font-family:var(--disp);font-size:15px;font-weight:700;color:var(--cyan);flex-shrink:0}
+.lbRank.g1{color:#ffd54a}.lbRank.g2{color:#dbe6f0}.lbRank.g3{color:#e09b68}
+.lbRow.me{border-left-color:var(--emerald);background:rgba(64,227,140,.08)}
+.lbMeta{flex:1;min-width:0}
+.lbMeta b{display:block;font-family:var(--disp);font-size:13.5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lbMeta small{font-size:10.5px;color:var(--muted);letter-spacing:.06em}
+.lbScore{font-family:var(--disp);font-size:15px;color:var(--cyan);font-weight:700;white-space:nowrap}
+@media (max-height:520px){#menuExtras button{padding:5px 6px;font-size:9.5px}#hudMic{bottom:108px;left:10px;padding:4px 9px;font-size:10px}}
 #bInstallApp{
   display:none;width:100%;min-width:0;padding:8px 14px;font-size:11.5px;letter-spacing:.18em;
   clip-path:var(--cut-sm);border:1px solid rgba(64,227,140,.58);color:#d7ffe9;
@@ -723,7 +780,7 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
     <div id="ldTrack"><i id="ldBar"></i></div>
   </div>
   <div id="ldTip">TIP: Sprint + Crouch (C) triggers a fast Tactical Slide!</div>
-  <span id="ldVer">IRON SIEGE 100 · BUILD 34</span>
+  <span id="ldVer">IRON SIEGE 100 · BUILD 35</span>
 </div>
 <canvas id="game"></canvas>
 <div id="vig"></div><canvas id="gore" width="640" height="360"></canvas><div id="flash"></div><div id="scope"></div><div id="hurt"></div>
@@ -750,6 +807,7 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
 </div>
 
 <button id="pauseBtn" class="alt" aria-label="Pause">II</button>
+<button id="hudMic" class="alt" aria-label="Toggle squad mic">🎤 MIC OFF</button>
 
 <div class="screen on" id="menu">
   <div class="lobby">
@@ -763,6 +821,10 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
       <button class="alt" id="bFriends1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm7-1a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-3.3 3.1-6 7-6s7 2.7 7 6v1H2zm15 1v-1c0-1.6-.6-3.1-1.6-4.3.5-.1 1-.2 1.6-.2 2.8 0 5 1.8 5 4v1.5z"/></svg><span>FRIENDS</span><i id="frBadge"></i></button>
       <button class="alt" id="bSelect"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h2v2h12l-3 4 3 4H7v8H5z"/></svg><span>LEVELS</span></button>
       <button class="alt" id="bSet1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.5 3 2 1 2.7-1.5 2 3.5-2.4 1.8v2.4l2.4 1.8-2 3.5L16.500 16l-2 1-.5 3h-4l-.5-3-2-1-2.700 1.500-2-3.500 2.400-1.800v-2.4L2.800 8l2-3.5L7.500 6l2-1zM12 8.5a3.5 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z"/></svg><span>SETTINGS</span></button>
+    </div>
+    <div id="menuExtras">
+      <button class="alt" id="bMissions1">MISSIONS<i id="misBadge"></i></button>
+      <button class="alt" id="bRanks1">LEADERBOARD</button>
     </div>
   </div>
   <div class="topbar">
@@ -845,7 +907,7 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
       <input id="mpCodeInput" placeholder="ROOM CODE" maxlength="6" autocomplete="off" spellcheck="false" aria-label="Room code">
       <button id="bMpJoinCode">JOIN CODE</button>
     </div>
-    <div class="row2"><button id="bHostDm">NEW DEATHMATCH</button><button id="bHostCo">NEW CO-OP</button></div>
+    <div class="row2"><button id="bHostDm">DEATHMATCH</button><button id="bHostTdm">TEAM 2v2</button><button id="bHostCo">CO-OP</button></div>
     <button class="alt" id="bFriendsMp" style="min-width:0;padding:8px 18px;font-size:13px">FRIENDS &amp; REQUESTS<i id="frMpBadge"></i></button>
     <h3>OPEN GAMES</h3>
     <div id="mpGames" class="mplist"></div>
@@ -855,7 +917,7 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
     <div id="mpPlayers" class="mplist"></div>
     <div id="mpOnlineWrap"><h3>INVITE ONLINE FRIENDS</h3><div id="mpOnlineFriends"></div></div>
     <div id="mpPick"><button class="alt" id="mpPrev" aria-label="Previous">&#9664;</button><b id="mpMap"></b><button class="alt" id="mpNext" aria-label="Next">&#9654;</button></div>
-    <button class="alt" id="bMpRule">GUNS: ALL</button>
+    <div class="row2"><button class="alt" id="bMpRule">GUNS: ALL</button><button class="alt" id="bMic">🎤 MIC OFF</button></div>
     <button id="mpStart">START MATCH</button>
   </div>
   <button class="alt" id="mpBack">BACK</button>
@@ -900,7 +962,8 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
       <div id="accMsg"></div>
       <div class="frTagBox"><div><small style="display:block;font-size:10px;letter-spacing:.18em;color:var(--muted)">YOUR PROFILE CODE</small><b id="accProfTag"></b></div><button class="alt" id="bAccCopyTag">COPY</button></div>
       <div class="row2"><button id="bAccFriends" style="background:linear-gradient(125deg,#1da7c4,#11557a);border-color:#68e5ff">ADD / VIEW FRIENDS</button><button class="alt" id="bCloudSync">SYNC SAVE</button></div>
-      <button class="alt" id="bGoogleOut" style="min-width:0;padding:8px 18px;font-size:12px">SIGN OUT</button>
+      <div class="row2"><button class="alt" id="bImportGlb" style="min-width:0;padding:8px 14px;font-size:12px">IMPORT .GLB 3D</button><button class="alt" id="bGoogleOut" style="min-width:0;padding:8px 18px;font-size:12px">SIGN OUT</button></div>
+      <input type="file" id="glbFile" accept=".glb,.gltf" hidden>
     </div>
     <div id="accCareer" aria-label="Career stats">
       <div><b id="stKills">0</b><small>KILLS</small></div>
@@ -930,10 +993,34 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
   <button class="alt" id="bFrBack">BACK</button>
 </div>
 
+<div class="screen" id="missions">
+  <h2>DAILY MISSIONS</h2>
+  <div id="misCard">
+    <h3>LOGIN STREAK BONUS</h3>
+    <div id="streakRow"></div>
+    <button id="bClaimStreak" style="min-width:0;padding:9px 20px;font-size:12.5px">CLAIM DAILY BONUS</button>
+    <h3>TODAY'S MISSIONS</h3>
+    <div id="misList" style="display:flex;flex-direction:column;gap:7px;width:100%"></div>
+  </div>
+  <button class="alt" id="bMisBack">BACK</button>
+</div>
+
+<div class="screen" id="leaderboard">
+  <h2>LEADERBOARD</h2>
+  <div id="lbCard">
+    <div id="lbTabs"><button class="on" data-lb="global">GLOBAL TOP 25</button><button data-lb="friends">FRIENDS</button></div>
+    <p id="lbStatus" style="font-size:12.5px;min-height:16px"></p>
+    <div id="lbList"></div>
+    <button class="alt" id="bLbRefresh" style="min-width:0;padding:7px 16px;font-size:12px">REFRESH</button>
+  </div>
+  <button class="alt" id="bLbBack">BACK</button>
+</div>
+
 <div class="screen" id="end">
   <div id="stars"><i>★</i><i>★</i><i>★</i></div>
   <h2 id="eTitle"></h2>
   <p id="eText"></p>
+  <div id="mvpCard"><div><small>★ MATCH MVP</small><b id="mvpName">—</b></div><span id="mvpStat">—</span></div>
   <div id="stats"></div>
   <button id="bNext"></button>
   <div class="pair"><button class="alt" id="bShop2">ARMORY</button><button class="alt" id="bMenu2">MAIN MENU</button></div>
@@ -970,13 +1057,13 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
   <button id="bRotateSkip">Continue vertical</button>
 </div>
 
-<script src="firebase-config.js?v=34"></script>
-<script src="game.js?v=34"></script>
-<script src="social.js?v=34"></script>
+<script src="firebase-config.js?v=35"></script>
+<script src="game.js?v=35"></script>
+<script src="social.js?v=35"></script>
 <script>
 (function(){
   if('serviceWorker' in navigator){
-    window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=34').catch(()=>{}));
+    window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=35').catch(()=>{}));
   }
   let deferredPrompt=null;
   const btn=document.getElementById('bInstallApp');
