@@ -2057,15 +2057,15 @@ function resume(){net.menu=false;state='play';show(null);lockPointer()}
 /* the lobby: Free Fire / Valorant style squad hangar stage with AI backdrop & live friend characters */
 let hero=null,heroYaw=-.28,heroVel=0,heroDrag=null,lobbyBgTex=null,lobbySquadKey='';
 const lobbyStage=new THREE.Group();lobbyStage.visible=false;scene.add(lobbyStage);
-const lobbyFloorM=new THREE.MeshStandardMaterial({color:0x141922,roughness:.24,metalness:.72,transparent:true,opacity:.78,envMapIntensity:.9});
-const lobbyFloor=new THREE.Mesh(new THREE.CircleGeometry(7.2,48),lobbyFloorM);lobbyFloor.rotation.x=-Math.PI/2;lobbyFloor.position.set(.2,-.01,25.2);lobbyFloor.receiveShadow=true;lobbyStage.add(lobbyFloor);
+const lobbyFloorM=new THREE.MeshStandardMaterial({color:0x0f1824,roughness:.24,metalness:.72,transparent:true,opacity:.32,envMapIntensity:.9});
+const lobbyFloor=new THREE.Mesh(new THREE.CircleGeometry(6.4,48),lobbyFloorM);lobbyFloor.rotation.x=-Math.PI/2;lobbyFloor.position.set(.2,-.01,25.2);lobbyFloor.receiveShadow=true;lobbyStage.add(lobbyFloor);
 const plinth=new THREE.Group();plinth.position.set(0,0,26);plinth.visible=false;lobbyStage.add(plinth);
-mesh(new THREE.CylinderGeometry(1.02,1.16,.11,36),std({color:0x1d242f,roughness:.26,metalness:.8}),1,1,1,0,.055,0,plinth);
-mesh(new THREE.CylinderGeometry(.82,.88,.04,36),std({color:0x10141b,roughness:.18,metalness:.88}),1,1,1,0,.12,0,plinth);
-const pRingA=new THREE.Mesh(new THREE.TorusGeometry(.98,.022,10,64),new THREE.MeshBasicMaterial({color:0xff9e2c,transparent:true,opacity:.95}));pRingA.rotation.x=Math.PI/2;pRingA.position.y=.125;plinth.add(pRingA);
-const pRingB=new THREE.Mesh(new THREE.TorusGeometry(1.26,.014,8,56,Math.PI*1.35),new THREE.MeshBasicMaterial({color:0x38e2ff,transparent:true,opacity:.8}));pRingB.rotation.x=Math.PI/2;pRingB.position.y=.035;plinth.add(pRingB);
-const pRingC=new THREE.Mesh(new THREE.TorusGeometry(.76,.011,8,48),new THREE.MeshBasicMaterial({color:0x38e2ff,transparent:true,opacity:.5}));pRingC.rotation.x=Math.PI/2;pRingC.position.y=.145;plinth.add(pRingC);
-const pBeam=new THREE.Mesh(new THREE.CylinderGeometry(.92,.92,2.1,28,1,true),new THREE.MeshBasicMaterial({color:0x38e2ff,transparent:true,opacity:.04,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));pBeam.position.y=1.16;plinth.add(pBeam);
+mesh(new THREE.CylinderGeometry(1.02,1.16,.11,36),std({color:0x16202e,roughness:.24,metalness:.84}),1,1,1,0,.055,0,plinth);
+mesh(new THREE.CylinderGeometry(.82,.88,.04,36),std({color:0x0c131e,roughness:.18,metalness:.9}),1,1,1,0,.12,0,plinth);
+const pRingA=new THREE.Mesh(new THREE.TorusGeometry(.98,.022,10,64),new THREE.MeshBasicMaterial({color:0x38e2ff,transparent:true,opacity:.95}));pRingA.rotation.x=Math.PI/2;pRingA.position.y=.125;plinth.add(pRingA);
+const pRingB=new THREE.Mesh(new THREE.TorusGeometry(1.26,.014,8,56,Math.PI*1.35),new THREE.MeshBasicMaterial({color:0x7cf4ff,transparent:true,opacity:.72}));pRingB.rotation.x=Math.PI/2;pRingB.position.y=.035;plinth.add(pRingB);
+const pRingC=new THREE.Mesh(new THREE.TorusGeometry(.76,.011,8,48),new THREE.MeshBasicMaterial({color:0x1da8e8,transparent:true,opacity:.55}));pRingC.rotation.x=Math.PI/2;pRingC.position.y=.145;plinth.add(pRingC);
+const pBeam=new THREE.Mesh(new THREE.CylinderGeometry(.92,.92,2.1,28,1,true),new THREE.MeshBasicMaterial({color:0x38e2ff,transparent:true,opacity:.015,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));pBeam.position.y=1.16;plinth.add(pBeam);
 // 3 sleek squad pedestals around your hero so friends stand right beside you in the lobby
 const SQUAD_POS=[[-1.48,0,24.45],[1.48,0,24.45],[2.62,0,23.55]];
 const squadPedestals=SQUAD_POS.map(([x,y,z])=>{
