@@ -1,7 +1,7 @@
 // Iron Siege 100 — lightweight network-first Service Worker
 // Ensures instant updates after every deploy while enabling full PWA/APK install.
-const CACHE = 'iron-siege-100-v36';
-const PRECACHE = ['./manifest.json?v=36', './icon-192.png?v=24', './icon-512.png?v=24', './logo.jpg?v=29'];
+const CACHE = 'iron-siege-100-v37';
+const PRECACHE = ['./manifest.json?v=37', './icon-192.png?v=24', './icon-512.png?v=24', './logo.jpg?v=29'];
 
 self.addEventListener('install', event => {
   self.skipWaiting();
