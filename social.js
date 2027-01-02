@@ -775,6 +775,18 @@
   }
 
   let chat={open:false,ch:'world',dmTag:null,dmName:'',unread:0,world:[],squad:[],dms:{}};
+  const mutedList=()=>Array.isArray(save.muted)?save.muted:(save.muted=[]);
+  const muteKeyOf=m=>cleanTag(m&&m.fromTag)||String(m&&m.from||'').trim().toUpperCase();
+  const isMutedMsg=m=>{const k=muteKeyOf(m);return !!k&&mutedList().includes(k)};
+  function syncUnmuteBtn(){
+    const b=$('bUnmute');if(!b)return;
+    const n=mutedList().length;b.classList.toggle('on',n>0);b.textContent='MUTED ('+n+')';
+  }
+  function mutePlayer(key,label){
+    if(!key)return;const arr=mutedList();if(!arr.includes(key)){arr.push(key);persist()}
+    syncUnmuteBtn();renderChat();
+    pushChat(activeChatList(),{from:'SYSTEM',text:'Muted '+(label||key)+'. Tap MUTED ('+arr.length+') to unmute.',time:fmtTime(),me:false,sys:true});
+  }
   const getDmList=tag=>(chat.dms[tag]=chat.dms[tag]||[]);
   function activeChatList(){
     if(chat.ch==='dm'&&chat.dmTag)return getDmList(chat.dmTag);
@@ -785,42 +797,41 @@
     if(chat.unread>0&&!chat.open){b.style.display='inline-block';b.textContent=chat.unread>9?'9+':String(chat.unread)}
     else b.style.display='none';
   }
+  function makeChatEl(m){
+    const d=document.createElement('div');d.className='cMsg'+(m.me?' me':'');
+    const sm=document.createElement('small');
+    const who=document.createElement('b');who.textContent=m.from||'PLAYER';
+    const meta=document.createElement('span');meta.className='cMeta';
+    const tm=document.createElement('span');tm.textContent=m.time||'';
+    meta.appendChild(tm);
+    if(!m.me&&!m.sys){
+      const mb=document.createElement('button');mb.type='button';mb.className='cMute';mb.title='Mute player';mb.textContent='🔇';
+      mb.onclick=e=>{e.stopPropagation();mutePlayer(muteKeyOf(m),m.from||'PLAYER')};
+      meta.appendChild(mb);
+    }
+    sm.append(who,meta);
+    const tx=document.createElement('span');tx.textContent=censorText(m.text);
+    d.append(sm,tx);return d;
+  }
   function renderChat(){
     const box=$('chatBox'),listEl=$('chatMsgs'),title=$('chatTitle');
     if(!box||!listEl)return;
-    box.classList.toggle('on',chat.open);
+    box.classList.toggle('on',chat.open);syncUnmuteBtn();
     const tg=$('chatToggle');
     if(tg)tg.classList.toggle('inPlay',typeof state!=='undefined'&&state==='play');
     document.querySelectorAll('#chatHead button[data-ch]').forEach(btn=>btn.classList.toggle('on',btn.dataset.ch===chat.ch));
     if(title){
       title.textContent=chat.ch==='dm'&&chat.dmTag?'DM · '+chat.dmName:chat.ch==='squad'?(net&&net.game?'ROOM '+net.game:'NO ROOM'):'GLOBAL';
     }
-    const items=activeChatList();
+    const items=activeChatList().filter(m=>m.me||m.sys||!isMutedMsg(m));
     if(!items.length){
       listEl.innerHTML=`<div class="cEmpty">${chat.ch==='squad'&&!(net&&net.game)?'Join or host a multiplayer room to use Squad chat.':'No messages yet. Say hi!'}</div>`;
       return;
     }
-    listEl.replaceChildren(...items.slice(-60).map(m=>{
-      const d=document.createElement('div');d.className='cMsg'+(m.me?' me':'');
-      const sm=document.createElement('small');
-      const who=document.createElement('b');who.textContent=m.from||'PLAYER';
-      const tm=document.createElement('span');tm.textContent=m.time||'';
-      sm.append(who,tm);
-      const tx=document.createElement('span');tx.textContent=censorText(m.text);
-      d.append(sm,tx);return d;
-    }));
+    listEl.replaceChildren(...items.slice(-60).map(makeChatEl));
     listEl.scrollTop=listEl.scrollHeight;
   }
   function fmtTime(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
-  function makeChatEl(m){
-    const d=document.createElement('div');d.className='cMsg'+(m.me?' me':'');
-    const sm=document.createElement('small');
-    const who=document.createElement('b');who.textContent=m.from||'PLAYER';
-    const tm=document.createElement('span');tm.textContent=m.time||'';
-    sm.append(who,tm);
-    const tx=document.createElement('span');tx.textContent=censorText(m.text);
-    d.append(sm,tx);return d;
-  }
   function pushChat(arr,msg){
     arr.push(msg);if(arr.length>80)arr.shift();
     if(!chat.open&&!msg.me){chat.unread++;updateChatBadge()}
@@ -877,6 +888,7 @@
       fromTag,text:censorText(data.text.slice(0,160)),
       time:data.time||fmtTime(),me:false,
     };
+    if(isMutedMsg(item))return;
     if(subTopic.startsWith('dm/')){
       const target=cleanTag(subTopic.slice(3));
       if(target!==save.ftag)return;
@@ -891,6 +903,7 @@
 
   if($('chatToggle'))$('chatToggle').onclick=()=>{if(chat.open){chat.open=false;renderChat()}else openChat()};
   if($('bChatClose'))$('bChatClose').onclick=()=>{chat.open=false;renderChat()};
+  if($('bUnmute'))$('bUnmute').onclick=()=>{save.muted=[];persist();syncUnmuteBtn();renderChat()};
   document.querySelectorAll('#chatHead button[data-ch]').forEach(btn=>btn.onclick=()=>{chat.ch=btn.dataset.ch;chat.dmTag=null;renderChat()});
   document.querySelectorAll('#chatQuick button[data-q]').forEach(btn=>btn.onclick=()=>sendCurrentChat(btn.dataset.q));
   if($('bChatSend'))$('bChatSend').onclick=()=>sendCurrentChat();
