@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="manifest.json?v=29">
+<link rel="manifest" href="manifest.json?v=30">
 <link rel="apple-touch-icon" href="icon-192.png?v=24">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -52,7 +52,7 @@ canvas{display:block}
 .screen.on>:nth-child(n+5){animation-delay:.16s}
 @keyframes rise{from{opacity:0;transform:translateY(18px)}}
 @keyframes sheen{0%,55%{left:-110%}100%{left:140%}}
-@keyframes pulseGlow{0%,100%{box-shadow:0 0 22px rgba(255,130,30,.42),inset 0 1px 0 rgba(255,230,170,.45)}50%{box-shadow:0 0 38px rgba(255,155,40,.72),inset 0 1px 0 rgba(255,240,190,.7)}}
+@keyframes pulseGlow{0%,100%{box-shadow:0 0 22px rgba(56,226,255,.38),inset 0 1px 0 rgba(210,248,255,.55)}50%{box-shadow:0 0 38px rgba(56,226,255,.68),inset 0 1px 0 rgba(225,252,255,.8)}}
 @keyframes dotPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.82)}}
 @keyframes feedIn{0%{opacity:0;transform:translateX(18px)}8%{opacity:1;transform:none}82%{opacity:1}100%{opacity:0;transform:translateX(8px)}}
 @keyframes starPop{from{opacity:0;transform:scale(2.8) rotate(-70deg)}}
@@ -240,18 +240,18 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
   background:
     repeating-linear-gradient(0deg,rgba(56,226,255,.022) 0 1px,transparent 1px 4px),
     linear-gradient(155deg,rgba(10,20,34,.8),rgba(4,9,16,.74));
-  border:1px solid rgba(56,226,255,.26);
-  box-shadow:0 18px 46px rgba(0,0,0,.55),inset 0 1px 0 rgba(56,226,255,.45),inset 0 -1px 0 rgba(255,158,44,.25);
+  border:1px solid rgba(56,226,255,.28);
+  box-shadow:0 18px 46px rgba(0,0,0,.55),inset 0 1px 0 rgba(56,226,255,.45),inset 0 -1px 0 rgba(56,226,255,.25);
 }
 .lobby::before{
   content:"";position:absolute;top:0;left:18px;right:18px;height:2px;pointer-events:none;
-  background:linear-gradient(90deg,transparent,var(--cyan) 30%,var(--amber) 70%,transparent);
+  background:linear-gradient(90deg,transparent,var(--cyan) 30%,#8ef0ff 50%,var(--cyan) 70%,transparent);
 }
 .lobby::after{
   content:"SYS // ONLINE";position:absolute;top:6px;right:14px;font-family:var(--disp);font-size:8.5px;
-  letter-spacing:.22em;color:rgba(56,226,255,.68);pointer-events:none;
+  letter-spacing:.22em;color:rgba(56,226,255,.72);pointer-events:none;
 }
-#menu .logo{width:100%;max-height:19vh;object-fit:contain;mix-blend-mode:screen;margin-top:4px;filter:drop-shadow(0 0 20px rgba(56,226,255,.32))}
+#menu .logo{width:100%;max-height:19vh;object-fit:contain;mix-blend-mode:screen;margin-top:6px}
 #loadScreen{
   position:fixed;inset:0;z-index:9500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
   padding:28px;background:#05070b radial-gradient(ellipse at 50% 42%,rgba(28,46,66,.52),rgba(4,6,10,.96) 72%);
@@ -266,24 +266,24 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
 }
 #loadScreen.hide{opacity:0;visibility:hidden;pointer-events:none}
 #loadScreen>*{position:relative;z-index:1}
-#ldLogo{width:min(540px,84vw);max-height:26vh;object-fit:contain;mix-blend-mode:screen;animation:ldPulse 2s ease-in-out infinite}
+#ldLogo{width:min(540px,84vw);max-height:26vh;object-fit:contain;mix-blend-mode:screen}
 #ldWrap{width:min(440px,82vw);display:flex;flex-direction:column;gap:8px}
 #ldMeta{display:flex;justify-content:space-between;font-family:var(--disp);font-size:11.5px;letter-spacing:.2em;color:#bfd2e4;font-weight:700}
-#ldPct{color:var(--amber-hot)}
-#ldTrack{height:10px;background:rgba(255,255,255,.09);border:1px solid rgba(160,205,225,.28);transform:skewX(-18deg);overflow:hidden;position:relative}
-#ldBar{display:block;height:100%;width:12%;background:linear-gradient(90deg,#e05318,#ffaa3a 58%,#38e2ff);box-shadow:0 0 18px rgba(255,158,44,.65);transition:width .24s ease-out}
+#ldPct{color:var(--cyan)}
+#ldTrack{height:10px;background:rgba(255,255,255,.09);border:1px solid rgba(120,215,245,.32);transform:skewX(-18deg);overflow:hidden;position:relative}
+#ldBar{display:block;height:100%;width:12%;background:linear-gradient(90deg,#0c5a9e,#18a6df 52%,#7cf4ff);box-shadow:0 0 18px rgba(56,226,255,.7);transition:width .24s ease-out}
 #ldTip{font-size:12.5px;letter-spacing:.08em;color:#8ea6bc;text-align:center;max-width:460px;min-height:18px}
 #ldVer{position:absolute;bottom:14px;right:18px;font-family:var(--disp);font-size:10px;letter-spacing:.18em;color:rgba(160,190,215,.45)}
 @keyframes ldZoom{from{transform:scale(1)}to{transform:scale(1.08)}}
 @keyframes ldPulse{0%,100%{filter:drop-shadow(0 0 18px rgba(255,130,30,.28))}50%{filter:drop-shadow(0 0 34px rgba(255,158,44,.52))}}
 #bPlay{
-  width:100%;padding:13px 20px;border:1px solid #ffd894;clip-path:var(--cut);
-  background:linear-gradient(110deg,#ffae34 0%,#e04f14 55%,#7c1d0d 100%);
-  box-shadow:0 0 24px rgba(255,130,30,.38),inset 0 1px 0 rgba(255,242,205,.65),inset 4px 0 0 #38e2ff;
+  width:100%;padding:13px 20px;border:1px solid #96f3ff;clip-path:var(--cut);color:#fff;
+  background:linear-gradient(110deg,#1fd4ff 0%,#0c78d4 52%,#082e68 100%);
+  box-shadow:0 0 26px rgba(38,200,255,.4),inset 0 1px 0 rgba(220,252,255,.75),inset 4px 0 0 #fff;
   animation:pulseGlow 2.4s ease-in-out infinite;
 }
-#bPlay b{display:block;font-family:var(--disp);font-size:28px;letter-spacing:.28em;line-height:1.05;text-shadow:0 2px 10px rgba(0,0,0,.45)}
-#bPlay small{display:block;font-size:11px;letter-spacing:.24em;opacity:.92;margin-top:3px;font-weight:700;color:#fff4df}
+#bPlay b{display:block;font-family:var(--disp);font-size:28px;letter-spacing:.28em;line-height:1.05;text-shadow:0 2px 12px rgba(0,25,60,.65)}
+#bPlay small{display:block;font-size:11px;letter-spacing:.24em;opacity:.94;margin-top:3px;font-weight:700;color:#dffaff}
 #bPlay::after{
   content:"";position:absolute;top:0;bottom:0;width:72px;left:-110px;transform:skewX(-22deg);
   background:linear-gradient(90deg,transparent,rgba(255,255,255,.62),transparent);animation:sheen 3s infinite;
@@ -306,8 +306,8 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
   background:rgba(12,24,38,.55);border:1px solid transparent;box-shadow:none;color:#9eb6cc;
 }
 #diff button.on{
-  background:linear-gradient(125deg,rgba(255,168,54,.92),rgba(204,70,18,.95));
-  border-color:#ffd08a;color:#fff;box-shadow:0 0 14px rgba(255,150,36,.35);
+  background:linear-gradient(125deg,rgba(28,195,245,.92),rgba(14,88,168,.95));
+  border-color:#96f3ff;color:#fff;box-shadow:0 0 14px rgba(56,226,255,.42);
 }
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%}
 #menu .tiles button{
@@ -317,12 +317,12 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
   box-shadow:0 6px 14px rgba(0,0,0,.35);
 }
 #menu .tiles button:hover:not(:disabled){
-  border-color:var(--amber);border-top-color:var(--amber-hot);
-  background:linear-gradient(180deg,rgba(48,32,20,.88),rgba(14,18,28,.94));
-  box-shadow:0 0 16px rgba(255,158,44,.28);
+  border-color:var(--cyan);border-top-color:#b8f8ff;
+  background:linear-gradient(180deg,rgba(20,66,94,.88),rgba(8,22,38,.94));
+  box-shadow:0 0 16px rgba(56,226,255,.32);
 }
 .tiles svg{width:22px;height:22px;fill:var(--cyan);filter:drop-shadow(0 0 6px rgba(56,226,255,.45));transition:fill .15s,filter .15s}
-#menu .tiles button:hover:not(:disabled) svg{fill:var(--amber-hot);filter:drop-shadow(0 0 8px rgba(255,170,60,.65))}
+#menu .tiles button:hover:not(:disabled) svg{fill:#fff;filter:drop-shadow(0 0 10px rgba(120,242,255,.85))}
 .chip.acc{cursor:pointer;display:flex;align-items:center;gap:8px;min-width:0;padding:5px 12px;border-bottom-color:var(--cyan);pointer-events:auto}
 .chip.acc:hover{border-color:var(--amber)}
 .chip.acc.signed{border-bottom-color:var(--emerald)}
@@ -713,7 +713,7 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
     <div id="ldTrack"><i id="ldBar"></i></div>
   </div>
   <div id="ldTip">TIP: Sprint + Crouch (C) triggers a fast Tactical Slide!</div>
-  <span id="ldVer">IRON SIEGE 100 · BUILD 29</span>
+  <span id="ldVer">IRON SIEGE 100 · BUILD 30</span>
 </div>
 <canvas id="game"></canvas>
 <div id="vig"></div><canvas id="gore" width="640" height="360"></canvas><div id="flash"></div><div id="scope"></div><div id="hurt"></div>
@@ -959,8 +959,8 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
   <button id="bRotateSkip">Continue vertical</button>
 </div>
 
-<script src="firebase-config.js?v=29"></script>
-<script src="game.js?v=29"></script>
-<script src="social.js?v=29"></script>
+<script src="firebase-config.js?v=30"></script>
+<script src="game.js?v=30"></script>
+<script src="social.js?v=30"></script>
 </body>
 </html>
