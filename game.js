@@ -1844,7 +1844,8 @@ function shockwave(e){if(coopHost())netEvent([1,e.pos.x,0,e.pos.z]);const m=new 
 function clearActors(){for(const e of enemies){scene.remove(e.m);if(e.laser)scene.remove(e.laser);if(e.boss)e.m.userData.paint.dispose()}
   for(const a of[...bullets,...rockets,...waves])scene.remove(a.m);for(const p of pickups)scene.remove(p.g);for(const n of nades)scene.remove(n.m);nades=[];shells.forEach(q=>{q.life=0;q.m.visible=false});scorch.forEach(m=>m.visible=false);clearBlood();clearFx();$('feed').innerHTML='';
   enemies=[];bullets=[];rockets=[];pickups=[];waves=[];bossE=null;parts.forEach(q=>{q.life=0;q.s.visible=false});tracers.forEach(t=>{t.life=0;t.m.visible=false});holes.forEach(h=>h.visible=false)}
-function startLevel(L){
+function startLevel(L,fromMp=false){
+  if(!fromMp&&net.game)netLeave();
   initAudio();removeHero();if(!net.live){net.down=net.prot=0}net.menu=false;level=L;cfg=config(L);clearActors();buildArena(L);
   Object.assign(player,{vy:0,y:0,yaw:0,pitch:0,max:100+Math.floor(L/10)*10+save.up.hp*20+(myOp().hp||0),armor:Math.min(100,(L%10===0?50:0)+save.plates*50+(myOp().armor||0)),reloading:0,cool:.3,recoil:0,hurtT:9,aim:0,crouch:0,crouchTog:false,slideT:0,slideCd:0});
   cfg.pdmg*=1+.12*save.up.dmg;cashRun=0;player.frags=Math.max(2,save.frags)+(myOp().frag||0);applyOp();cfg.spread*=myOp().stealth||1;if(myOp().regen)cfg.regen=[cfg.regen[0]*.5,cfg.regen[1],cfg.regen[2]*1.5];player.throwT=0;player.hp=player.max;player.pos.set(0,0,26);player.ammo=WEAPONS.map(w=>w.mag);
@@ -2504,17 +2505,22 @@ function createMqttRoom(url){
           sendRaw(mqSub(1,[MP_BASE+'p/+',whoTopic,MP_BASE+'inv/+',MP_BASE+'chat/+',MP_BASE+'dm/+']));
           window.sendLobbyInvite=(toTag,info)=>{const tg=String(toTag||'').trim().toUpperCase();if(tg)sendRaw(mqPub(MP_BASE+'inv/'+tg,JSON.stringify(info),false))};
           window.sendChatMsg=(ch,payload)=>{if(ch&&payload)sendRaw(mqPub(MP_BASE+ch,JSON.stringify(payload),false))};
+          window.askNetWho=()=>sendRaw(mqPub(whoTopic,'1',false));
           setTimeout(()=>sendRaw(mqPub(whoTopic,'1',false)),40);
           setTimeout(()=>sendRaw(mqPub(whoTopic,'1',false)),1200);
           pingT=setInterval(()=>sendRaw(new Uint8Array([0xc0,0])),18000);
           hbT=setInterval(()=>{if(!myPres.g&&myPres.ft)pubPres(false)},2000);
-          sweepT=setInterval(()=>{const now=Date.now();let ch=false;for(const[id,t]of seen)if(now-t>7000){seen.delete(id);map.delete(id);ch=true}if(ch)emit()},2000);
+          sweepT=setInterval(()=>{const now=Date.now();let ch=false;for(const[id,t]of seen){const p=map.get(id),lim=p&&p.presence&&p.presence.g?22000:8000;if(now-t>lim){seen.delete(id);map.delete(id);ch=true}}if(ch)emit()},2000);
           addEventListener('beforeunload',onUnload);addEventListener('pagehide',onUnload);
           if(!settled){settled=true;netCleanup=()=>{onUnload();closeAll();try{ws.close()}catch{}};resolve({
             peers:()=>[...map.values()],
             presence:async patch=>{
-              const hadG=!!myPres.g;mergePeerPatch(myPres,patch);
-              if(patch&&patch.g===null){if(myPres.ft){myPres.on=1;pubPres(false)}else clearMyTopic();return}
+              const hadG=!!myPres.g,wasH=myPres.h===1;mergePeerPatch(myPres,patch);
+              if(patch&&patch.g===null){
+                if(wasH)clearMyTopic(); // wipe retained ghost room so nobody joins a dead room!
+                if(myPres.ft){myPres.on=1;pubPres(false)}else if(!wasH)clearMyTopic();
+                return;
+              }
               if(myPres.g)pubPres(!hadG&&myPres.h===1);
               else if(myPres.ft)pubPres(false);
             },
@@ -2574,7 +2580,7 @@ function connectRoom(){
 /* --- finding and leaving games --- */
 function hostGame(mode){if(!net.room)return;initAudio();net.game=Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random()*24|0]).join('');
   net.host=true;net.mode=mode;net.wr='all';net.match=0;net.stage='l';net.df=save.diff||'normal';net.lv=mode==='dm'?1:save.unlocked;publish();mpRender()}
-function joinGame(code){if(!net.room)return;initAudio();net.game=code;net.host=false;net.wr='all';net.match=0;net.stage='l';M_=freshMatch();const h=hostPeer();net.mode=h&&h.presence.md==='dm'?'dm':'co';if(h&&WR_INFO[h.presence.wr])net.wr=h.presence.wr;publish();mpRender()}
+function joinGame(code){if(!net.room)return;initAudio();net.game=code;net.host=false;net.wr='all';net.match=0;net.stage='l';M_=freshMatch();if(window.askNetWho)window.askNetWho();const h=hostPeer();net.mode=h&&h.presence.md==='dm'?'dm':'co';if(h&&WR_INFO[h.presence.wr])net.wr=h.presence.wr;publish();mpRender()}
 function netLeave(){
   const was=net.game;clearAvatars();net.live=false;net.game=null;net.host=false;net.mode=null;net.wr='all';net.down=net.prot=0;net.menu=false;M_=freshMatch();$('mpBoard').textContent='';
   if(was&&net.room){const off={};for(const k of['g','h','md','wr','st','m','lv','df','wn','p','w','hp','al','dm','by','ed','sh','pj','bp','E','ev','left','clk','slots'])off[k]=null;net.room.presence(off).catch(()=>{})}
@@ -2588,7 +2594,7 @@ function toSquad(){ // back to the waiting screen, staying in the game
 /* --- starting a match --- */
 function startMatch(info){
   net.live=true;net.mode=info.mode;net.wr=WR_INFO[info.wr]?info.wr:'all';net.match=info.m;net.lv=info.lv;net.df=info.df;net.eid=0;net.down=0;net.prot=2;net.left=0;
-  clearAvatars();M_=freshMatch();startLevel(info.lv);
+  clearAvatars();M_=freshMatch();startLevel(info.lv,true);
   const n=1+members().length;
   if(info.mode==='dm'){
     cfg=config(1);cfg.pdmg=.6;cfg.regen=[5,.6,8];cfg.count=0;toSpawn=0;
@@ -2812,7 +2818,13 @@ function netTick(dt){
   if(!net.room||!net.game){if($('mp').classList.contains('on'))mpRender();return}
   const h=net.host?null:hostPeer();
   if(!net.host){
-    if(!h){M_.lost=M_.lost||performance.now();M_.hostGone=(performance.now()-M_.lost)/1000;if(M_.hostGone>(net.live?8:4)){toMenu();openMulti('The host left that game.');return}}
+    if(!h){
+      const now=performance.now();
+      M_.lost=M_.lost||now;
+      M_.hostGone=(now-M_.lost)/1000;
+      if(M_.hostGone>1.5&&now-(M_.lastWho||0)>2500){M_.lastWho=now;if(window.askNetWho)window.askNetWho()}
+      if(M_.hostGone>(net.live?22:14)){toMenu();openMulti('The host left that game.');return}
+    }
     else{const d=h.presence;M_.lost=0;
       if(d.st!=='p'||d.clk!==M_.clk){M_.clk=d.clk;M_.clkAt=performance.now()}M_.hostGone=(performance.now()-M_.clkAt)/1000;net.mode=d.md==='dm'?'dm':'co';net.wr=WR_INFO[d.wr]?d.wr:'all';net.lv=Math.round(num(d.lv,1,100,1));net.df=DIFF[d.df]?d.df:'normal';
       const m=num(d.m,0,1e9);
