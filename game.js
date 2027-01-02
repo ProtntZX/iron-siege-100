@@ -1554,112 +1554,219 @@ function buildSmoothOp(o,includeGun=false){
   if(includeGun)attachLobbyGun(root,save.weapon);
   return root;
 }
-/* ---------- real rigged 3D Soldier.glb + Xbot.glb loaders (official Three.js r128 MIT models) ---------- */
-const GLB_MODELS={soldier:null,xbot:null};
+/* ---------- real rigged 3D GLB loaders (12 distinct CC0 heroes + 3 cyberpunk enemy bots + Mixamo Soldier) ---------- */
+const MODEL_DEFS={
+  // 12 genuinely distinct HERO COSMETICS (NO Xbot, NO enemy Soldier.glb reuse!)
+  swat:      {url:'./models/c_swat.glb?v=40',      rotY:0,       h:1.84},
+  spacesuit: {url:'./models/c_spacesuit.glb?v=40', rotY:0,       h:1.86},
+  cyber:     {url:'./models/c_cyber.glb?v=40',     rotY:0,       h:1.84, yAdj:-0.24},
+  scifi:     {url:'./models/c_scifi.glb?v=40',     rotY:0,       h:1.78},
+  specops:   {url:'./models/c_specops.glb?v=40',   rotY:0,       h:1.78},
+  knight:    {url:'./models/c_medieval.glb?v=40',  rotY:0,       h:1.80},
+  punk:      {url:'./models/c_punk.glb?v=40',      rotY:0,       h:1.82},
+  rebel:     {url:'./models/c_rebel.glb?v=40',     rotY:0,       h:1.76},
+  director:  {url:'./models/c_director.glb?v=40',  rotY:0,       h:1.84},
+  adventurer:{url:'./models/c_adventurer.glb?v=40',rotY:0,       h:1.84},
+  king:      {url:'./models/c_king.glb?v=40',      rotY:0,       h:1.92},
+  witch:     {url:'./models/c_witch.glb?v=40',     rotY:0,       h:1.82},
+  // 4 distinct ENEMY figures (separate from hero Cosmetics!)
+  soldier:   {url:'./models/Soldier.glb?v=40',     rotY:Math.PI, h:1.84},
+  e_rusher:  {url:'./models/e_rusher.glb?v=40',    rotY:0,       h:1.68},
+  e_heavy:   {url:'./models/e_heavy.glb?v=40',     rotY:0,       h:1.86},
+  e_drone:   {url:'./models/e_drone.glb?v=40',     rotY:0,       h:1.05, centerY:true},
+};
+const GLB_MODELS={};
+const GLB_PENDING={};
 let soldierGltf=null;
-function loadGlbModel(key,url,rotY){
-  if(!THREE.GLTFLoader||!THREE.SkeletonUtils)return;
-  new THREE.GLTFLoader().load(url,gltf=>{
-    const root=gltf.scene;root.updateMatrixWorld(true);
-    // Use actual SkinnedMesh geometry bounds (avoids unscaled cm bone nodes like Xbot's mixamorig hierarchy shrinking model to 1.8cm!)
-    let minY=Infinity,maxY=-Infinity;
-    root.traverse(q=>{
-      if(!q.isMesh||!q.geometry)return;
-      if(!q.geometry.boundingBox)q.geometry.computeBoundingBox();
-      const bb=q.geometry.boundingBox;
-      if(bb){minY=Math.min(minY,bb.min.y);maxY=Math.max(maxY,bb.max.y)}
-    });
-    const rawH=isFinite(maxY-minY)&&maxY-minY>.1?maxY-minY:1.8;
-    const sc=1.84/rawH;
-    // Wait: Soldier.glb uses 0.01 armature scaling on vertices/nodes, verify with world Box3 only if geometry is tiny/huge
-    const wBox=new THREE.Box3().setFromObject(root),wH=wBox.getSize(new THREE.Vector3()).y;
-    if(key==='soldier'&&wH>.5&&wH<5){gltf._normScale=1.84/wH;gltf._yOff=-wBox.min.y*(1.84/wH)}
-    else{gltf._normScale=sc;gltf._yOff=-minY*sc}
-    gltf._rotY=rotY;
+function prepareGlbMeta(key,gltf){
+  const def=MODEL_DEFS[key]||{rotY:0,h:1.84};
+  const root=gltf.scene;
+  root.updateMatrixWorld(true);
+  const wBox=new THREE.Box3().setFromObject(root);
+  const size=wBox.getSize(new THREE.Vector3());
+  const center=wBox.getCenter(new THREE.Vector3());
+  const rawH=isFinite(size.y)&&size.y>.05?size.y:1.8;
+  const sc=def.h/rawH;
+  gltf._normScale=sc;
+  gltf._xOff=-center.x*sc;
+  gltf._zOff=-center.z*sc;
+  gltf._yOff=(def.centerY?-center.y:-wBox.min.y)*sc+(def.yAdj||0);
+  gltf._rotY=def.rotY||0;
+  gltf._hasAnims=!!(gltf.animations&&gltf.animations.length);
+  return gltf;
+}
+function loadGlbModel(key,onDone){
+  if(GLB_MODELS[key]){if(onDone)onDone(GLB_MODELS[key]);return}
+  const def=MODEL_DEFS[key];
+  if(!def||!THREE.GLTFLoader||!THREE.SkeletonUtils){if(onDone)onDone(null);return}
+  if(GLB_PENDING[key]){if(onDone)GLB_PENDING[key].push(onDone);return}
+  GLB_PENDING[key]=onDone?[onDone]:[];
+  new THREE.GLTFLoader().load(def.url,gltf=>{
+    prepareGlbMeta(key,gltf);
     GLB_MODELS[key]=gltf;
     if(key==='soldier')soldierGltf=gltf;
-    PORTRAITS=null;
-    if(state==='menu')makeHero();
-    if($('shop')&&$('shop').classList.contains('on')&&shopTab==='COSMETICS')buildShop();
-  },undefined,()=>{});
+    const cbs=GLB_PENDING[key]||[];delete GLB_PENDING[key];
+    cbs.forEach(fn=>{try{fn(gltf)}catch{}});
+    if(state==='menu'){
+      const eq=myOp();
+      if(eq&&eq.glb===key)makeHero();
+      else syncLobbySquad(true);
+    }
+    if($('shop')&&$('shop').classList.contains('on')&&shopTab==='COSMETICS')updatePortraitCard(key);
+  },undefined,()=>{
+    const cbs=GLB_PENDING[key]||[];delete GLB_PENDING[key];
+    cbs.forEach(fn=>{try{fn(null)}catch{}});
+  });
 }
 function loadDefaultSoldier(){
-  loadGlbModel('soldier','./models/Soldier.glb?v=39',Math.PI);
-  loadGlbModel('xbot','./models/Xbot.glb?v=39',0);
+  // Load equipped hero FIRST for instant lobby feel, then enemy figures in background
+  const heroKey=(myOp()&&myOp().glb)||'swat';
+  loadGlbModel(heroKey,()=>{
+    loadGlbModel('soldier');
+    loadGlbModel('e_rusher');
+    loadGlbModel('e_heavy');
+    loadGlbModel('e_drone');
+  });
+}
+function findBone(root,name){
+  let b=root.getObjectByName(name)||root.getObjectByName(name.replace('.',''))||root.getObjectByName(name.replace('.','_'));
+  if(b)return b;
+  const target=name.replace(/[^a-z0-9]/gi,'').toLowerCase();
+  root.traverse(q=>{if(!b&&q.isBone&&q.name.replace(/[^a-z0-9]/gi,'').toLowerCase()===target)b=q});
+  return b;
+}
+function applyGentleArmPose(inner){
+  // Quaternius CharacterArmature rest bones: UpperArm.L worldX=+Z, worldY=+X; UpperArm.R worldX=-Z, worldY=-X.
+  // Rotating local X by -1.18 rad drops BOTH left & right arms naturally down into a heroic A-pose (zero T-pose!).
+  const uL=findBone(inner,'UpperArm.L'),uR=findBone(inner,'UpperArm.R');
+  const lL=findBone(inner,'LowerArm.L'),lR=findBone(inner,'LowerArm.R');
+  const sL=findBone(inner,'Shoulder.L'),sR=findBone(inner,'Shoulder.R');
+  if(sL)sL.rotateX(-.08);
+  if(sR)sR.rotateX(-.08);
+  if(uL){uL.rotateX(-1.18);uL.rotateZ(-.08)}
+  if(uR){uR.rotateX(-1.18);uR.rotateZ(.08)}
+  if(lL){lL.rotateZ(.24);lL.rotateX(-.12)}
+  if(lR){lR.rotateZ(-.24);lR.rotateX(-.12)}
+  const chest=findBone(inner,'Chest')||findBone(inner,'Spine');
+  const head=findBone(inner,'Head');
+  return {chest,head,chestBaseX:chest?chest.rotation.x:0,headBaseY:head?head.rotation.y:0};
 }
 function cloneRealModel(modelKey,opts={}){
-  const gltf=GLB_MODELS[modelKey]||GLB_MODELS.soldier||GLB_MODELS.xbot;
+  const gltf=GLB_MODELS[modelKey];
   if(!gltf||!THREE.SkeletonUtils)return null;
-  const {tint=0xffffff,emissive=0x000000,emiAmt=0,holo=false,clipName='Idle',metal=.28,rough=.42,sx=1,sy=1,sz=1}=opts;
+  const {tint=0xffffff,tintAmt=0,emissive=0x000000,emiAmt=0,holo=false,clipName='Idle',metal=null,rough=null,sx=1,sy=1,sz=1,relaxStatic=true}=opts;
   const inner=THREE.SkeletonUtils.clone(gltf.scene);
   const sc=gltf._normScale||1;
-  inner.scale.set(sc*sx,sc*sy,sc*sz);inner.position.y=(gltf._yOff||0)*sy;inner.rotation.y=gltf._rotY||0;
+  inner.scale.set(sc*sx,sc*sy,sc*sz);
+  inner.position.set((gltf._xOff||0)*sx,(gltf._yOff||0)*sy,(gltf._zOff||0)*sz);
+  inner.rotation.y=gltf._rotY||0;
   const wrap=new THREE.Group();wrap.add(inner);
   const tc=new THREE.Color(tint),ec=new THREE.Color(emissive);
+  const clonedMats=[];
   inner.traverse(q=>{
+    // Strip embedded KHR_lights_punctual lights (e.g. e_drone.glb) so they don't bloat scene lighting
+    if(q.isLight){q.visible=false;q.intensity=0;return}
     if(!q.isMesh)return;
     q.castShadow=!holo;q.receiveShadow=true;q.frustumCulled=false;q.userData.sharedGeo=true;
     if(q.material){
-      const cm=q.material.clone();
-      const isJoint=/joint/i.test(cm.name||'');
-      if(isJoint)cm.color.copy(new THREE.Color(0x141c28)).lerp(tc,.22);
-      else cm.color.copy(cm.color).lerp(tc,holo?.65:.78);
-      if(holo){cm.transparent=true;cm.opacity=.46;if(cm.emissive){cm.emissive.set(0x165a78);cm.emissiveIntensity=.52}}
-      else{
-        cm.roughness=clamp(isJoint?.32:rough,.12,.85);cm.metalness=clamp(isJoint?.75:metal,.08,.94);
-        if(cm.emissive&&emiAmt>0){cm.emissive.copy(ec);cm.emissiveIntensity=isJoint?emiAmt*.9:emiAmt*.42}
-      }
-      q.material=cm;q.userData.tintMat=true;q.userData.holoMat=holo;
+      const applyMat=orig=>{
+        const cm=orig.clone();
+        if(holo){
+          cm.color.copy(cm.color).lerp(new THREE.Color(0x38e2ff),.68);
+          cm.transparent=true;cm.opacity=.46;
+          if(cm.emissive){cm.emissive.set(0x165a78);cm.emissiveIntensity=.55}
+        }else{
+          if(tintAmt>0&&cm.color)cm.color.copy(cm.color).lerp(tc,tintAmt);
+          if(rough!==null&&cm.roughness!==undefined)cm.roughness=clamp(rough,.12,.92);
+          if(metal!==null&&cm.metalness!==undefined)cm.metalness=clamp(metal,.0,1);
+          if(cm.emissive&&emiAmt>0){cm.emissive.copy(ec);cm.emissiveIntensity=emiAmt}
+        }
+        clonedMats.push(cm);
+        return cm;
+      };
+      q.material=Array.isArray(q.material)?q.material.map(applyMat):applyMat(q.material);
+      q.userData.tintMat=true;q.userData.holoMat=holo;
     }
   });
-  const mixer=new THREE.AnimationMixer(inner);
-  const actions={};
-  for(const clip of (gltf.animations||[])){
-    const k=clip.name.toLowerCase();
-    actions[k]=mixer.clipAction(clip);
-    actions[clip.name]=actions[k];
+  let mixer=null,actions={},start=null,pose=null;
+  if(gltf._hasAnims){
+    mixer=new THREE.AnimationMixer(inner);
+    for(const clip of (gltf.animations||[])){
+      const raw=clip.name.toLowerCase();
+      const short=raw.includes('|')?raw.split('|').pop():raw;
+      const act=mixer.clipAction(clip);
+      actions[raw]=act;
+      actions[short]=act;
+      actions[clip.name]=act;
+    }
+    start=findGlbClip(actions,clipName);
+    if(start)start.play();
+  }else if(relaxStatic){
+    pose=applyGentleArmPose(inner);
   }
-  const want=String(clipName||'idle').toLowerCase();
-  const start=actions[want]||actions.idle||Object.values(actions)[0];
-  if(start)start.play();
-  wrap.userData={isGlb:true,mixer,actions,active:start,legs:[],knees:[],arms:new THREE.Object3D(),head:new THREE.Object3D(),body:new THREE.Object3D()};
+  wrap.userData={isGlb:true,modelKey,mixer,actions,active:start,pose,breathT:Math.random()*6.28,baseY:inner.position.y,inner,clonedMats,legs:[],knees:[],arms:new THREE.Object3D(),head:new THREE.Object3D(),body:new THREE.Object3D()};
   return wrap;
 }
+function findGlbClip(actions,want){
+  if(!actions)return null;
+  const w=String(want||'idle').toLowerCase();
+  const alias=w==='idle'?['idle','idle_neutral','idle_gun_pointing','idle_gun_shoot','walk','walking']:
+    w==='walk'?['walk','walking','run','idle']:
+    w==='run'?['run','run_shoot','walk','walking','idle']:
+    w==='shoot'?['shoot','gun_shoot','attack','idle_gun_shoot','idle']:
+    w==='death'?['death','dead']:[w,'idle'];
+  for(const k of alias)if(actions[k])return actions[k];
+  const keys=Object.keys(actions);
+  for(const k of alias){const f=keys.find(n=>n.includes(k));if(f)return actions[f]}
+  return Object.values(actions)[0]||null;
+}
 function cloneRealSoldier(tintHex=0xffffff,holo=false,clipName='Idle'){
-  return cloneRealModel('soldier',{tint:tintHex,holo,clipName});
+  return cloneRealModel('soldier',{tint:tintHex,tintAmt:.62,holo,clipName});
 }
 function setGlbAnim(obj,name,dt){
-  const u=obj&&obj.userData;if(!u||!u.isGlb||!u.mixer)return;
-  const want=String(name||'idle').toLowerCase();
-  const next=u.actions[want]||u.actions.idle;
-  if(next&&next!==u.active){
-    if(u.active)u.active.fadeOut(.18);
-    next.reset().fadeIn(.18).play();
-    u.active=next;
+  const u=obj&&obj.userData;if(!u||!u.isGlb)return;
+  if(u.mixer){
+    const next=findGlbClip(u.actions,name);
+    if(next&&next!==u.active){
+      if(u.active)u.active.fadeOut(.18);
+      next.reset().fadeIn(.18).play();
+      u.active=next;
+    }
+    u.mixer.update(dt);
+  }else if(u.inner){
+    u.breathT=(u.breathT||0)+dt*(name==='Run'?8:name==='Walk'?5.2:1.9);
+    const b=Math.sin(u.breathT);
+    u.inner.position.y=(u.baseY||0)+(name==='Idle'?b*.012:Math.abs(b)*.035);
+    if(u.pose&&u.pose.chest)u.pose.chest.rotation.x=u.pose.chestBaseX+b*.025;
+    if(u.pose&&u.pose.head)u.pose.head.rotation.y=u.pose.headBaseY+Math.sin(u.breathT*.45)*.06;
   }
-  u.mixer.update(dt);
 }
-loadDefaultSoldier();
+function disposeGlbWrap(obj){
+  if(!obj)return;
+  const u=obj.userData;
+  if(u&&u.mixer)u.mixer.stopAllAction();
+  if(u&&u.clonedMats)u.clonedMats.forEach(m=>{try{m.dispose()}catch{}});
+}
 
 const SOLDIER_VARIANTS=[
-  {tint:0x607a94,emi:0x102840,emiAmt:.18,sx:1,sy:1,sz:1},
-  {tint:0x6b7c54,emi:0x1e2c14,emiAmt:.12,sx:1.03,sy:1,sz:1.03},
-  {tint:0x7a5c48,emi:0x321c10,emiAmt:.14,sx:.97,sy:1.02,sz:.97},
-  {tint:0x4e5276,emi:0x222048,emiAmt:.22,sx:1,sy:1.01,sz:1},
+  {tint:0x607a94,emi:0x102840,emiAmt:.14,sx:1,sy:1,sz:1},
+  {tint:0x6b7c54,emi:0x1e2c14,emiAmt:.1,sx:1.03,sy:1,sz:1.03},
+  {tint:0x7a5c48,emi:0x321c10,emiAmt:.12,sx:.97,sy:1.02,sz:.97},
+  {tint:0x4e5276,emi:0x222048,emiAmt:.18,sx:1,sy:1.01,sz:1},
 ];
 function humanoid(mat,type){
   if(type==='rusher'){
-    const r=cloneRealModel('xbot',{tint:0xe02838,emissive:0xff2820,emiAmt:.38,metal:.68,rough:.26,sx:.96,sy:1.0,sz:.96});
+    const r=cloneRealModel('e_rusher',{tintAmt:0,clipName:'Run'});
     if(r)return r;
   }else if(type==='heavy'){
-    const h=cloneRealModel('soldier',{tint:0xd89624,emissive:0xff9010,emiAmt:.24,metal:.62,rough:.3,sx:1.2,sy:1.08,sz:1.2});
+    const h=cloneRealModel('e_heavy',{tintAmt:0,clipName:'Walk'});
     if(h)return h;
   }else if(type==='sniper'){
-    const sn=cloneRealModel('xbot',{tint:0x38d8ff,emissive:0x16a8e8,emiAmt:.35,metal:.58,rough:.28,sx:.9,sy:1.07,sz:.9});
+    const sn=cloneRealModel('soldier',{tint:0x28b8f0,tintAmt:.58,emissive:0x0ea5e9,emiAmt:.28,metal:.54,rough:.34,sx:.92,sy:1.07,sz:.92});
     if(sn)return sn;
   }else{
     const v=SOLDIER_VARIANTS[Math.random()*SOLDIER_VARIANTS.length|0];
-    const s=cloneRealModel('soldier',{tint:v.tint,emissive:v.emi,emiAmt:v.emiAmt,metal:.44,rough:.38,sx:v.sx,sy:v.sy,sz:v.sz});
+    const s=cloneRealModel('soldier',{tint:v.tint,tintAmt:.62,emissive:v.emi,emiAmt:v.emiAmt,metal:.4,rough:.44,sx:v.sx,sy:v.sy,sz:v.sz});
     if(s)return s;
   }
   if(type==='rogue'){const root=buildRogueHero(),n=k=>root.getObjectByName(k);root.userData={legs:[n('leg0'),n('leg1')],knees:[n('knee0'),n('knee1')],arms:n('arms'),head:n('head'),body:n('body')};return root}
@@ -1667,47 +1774,79 @@ function humanoid(mat,type){
   const F=FACES[Math.random()*FACES.length|0];root.traverse(o=>{if(o.material===M.face)o.material=F.face;else if(o.material===M.skin)o.material=F.plain});
   root.userData={legs:[n('leg0'),n('leg1')],knees:[n('knee0'),n('knee1')],arms:n('arms'),head:n('head'),body:n('body')};return root;
 }
-/* ---------- 12 real 3D COSMETIC skins (Soldier.glb + Xbot.glb figures, all unlocked!) ---------- */
+/* ---------- 12 genuinely distinct sculpted 3D COSMETICS (NO Xbot, NO enemy Soldier.glb!) ---------- */
 const OPS=[
- {name:'ARCTIC VANGUARD',price:0,type:'soldier',glb:'soldier',tint:0xeef6ff,emi:0x38e2ff,emiAmt:.22,metal:.42,rough:.26,sx:1,sy:1,sz:1,smooth:{a:'#eaf3fc',b:'#9cb2c8',acc:'#38e2ff',trim:0x1b2430,metal:.5,rough:.26,style:'satin',vis:0x38e2ff},glove:0x222c38,face:0,perk:'Balanced arctic armored trooper.'},
- {name:'DESERT NOMAD',price:0,type:'sniper',glb:'soldier',tint:0xdcc08c,emi:0xc47e28,emiAmt:.15,metal:.34,rough:.38,sx:.98,sy:1.02,sz:.98,smooth:{a:'#e0cfb0',b:'#9c8560',acc:'#ff9e2c',trim:0x2a241d,metal:.4,rough:.26,style:'hex',vis:0xffbe5c},glove:0x362c22,face:1,perk:'Runs 12% faster.',speed:1.12},
- {name:'CYBER VALKYRIE',price:0,type:'soldier',glb:'xbot',tint:0xeef6ff,emi:0x38e2ff,emiAmt:.38,metal:.74,rough:.2,sx:.92,sy:1.03,sz:.92,smooth:{a:'#f4f7fa',b:'#cfd7e0',acc:'#38e2ff',trim:0x262c34,metal:.65,rough:.2,style:'satin',vis:0x38e2ff},glove:0x22272f,face:2,perk:'Sleek cyber frame. Health refills faster.',regen:true},
- {name:'COBALT STRIKER',price:0,type:'soldier',glb:'soldier',tint:0x2878ff,emi:0x1ec8ff,emiAmt:.32,metal:.66,rough:.24,sx:1.02,sy:1,sz:1.02,smooth:{a:'#487ec2',b:'#1b3154',acc:'#38e2ff',trim:0x151e2c,metal:.72,rough:.22,style:'carbon',vis:0x38e2ff},glove:0x141d2a,face:3,perk:'Reloads 20% faster.',reload:.8},
- {name:'TITAN GOLD',price:0,type:'heavy',glb:'soldier',tint:0xf2bc38,emi:0xd48a10,emiAmt:.28,metal:.86,rough:.22,sx:1.14,sy:1.04,sz:1.14,smooth:{a:'#3a404a',b:'#1a1e24',acc:'#f5c242',trim:0x22252b,metal:.88,rough:.2,style:'hex',vis:0xffc84a},glove:0x1a1d22,face:1,perk:'Heavy armor. +50 health & +50 armor.',hp:50,armor:50},
- {name:'SHADOW PHANTOM',price:0,type:'rusher',glb:'xbot',tint:0x261a44,emi:0x9c38ff,emiAmt:.48,metal:.72,rough:.22,sx:.94,sy:1.02,sz:.94,smooth:{a:'#2a2240',b:'#120e1e',acc:'#e04dff',trim:0x100c18,metal:.62,rough:.22,style:'carbon',vis:0xff4df0},glove:0x100c18,face:0,perk:'Stealth cyber bot. Enemies aim worse.',stealth:1.45},
- {name:'CRIMSON REAPER',price:0,type:'soldier',glb:'soldier',tint:0xd82634,emi:0xff3028,emiAmt:.32,metal:.58,rough:.26,sx:1.04,sy:1.01,sz:1.04,smooth:{a:'#c42838',b:'#4f0f1a',acc:'#ff4d42',trim:0x1d1416,metal:.85,rough:.18,style:'satin',vis:0xff5040},glove:0x1d1416,face:2,perk:'+25% credits and 1 extra grenade.',cash:1.25,frag:1},
- {name:'VENOM VIPER',price:0,type:'soldier',glb:'xbot',tint:0x1cc86e,emi:0x32ff8a,emiAmt:.4,metal:.68,rough:.24,sx:.95,sy:1,sz:.95,smooth:{a:'#184830',b:'#0c2216',acc:'#40e38c',trim:0x102018,metal:.62,rough:.26,style:'carbon',vis:0x40e38c},glove:0x102018,face:0,perk:'Toxic android. +10% speed & +15% credits.',speed:1.1,cash:1.15},
- {name:'SOLAR APEX',price:0,type:'soldier',glb:'soldier',tint:0xff7c24,emi:0xff9a24,emiAmt:.3,metal:.64,rough:.24,sx:1.03,sy:1.02,sz:1.03,smooth:{a:'#ff7c24',b:'#5e280c',acc:'#ffd27a',trim:0x221610,metal:.6,rough:.24,style:'hex',vis:0xffbe5c},glove:0x221610,face:0,perk:'High-energy armor. +10% speed & reload.',speed:1.1,reload:.9},
- {name:'NEON CYBER',price:0,type:'soldier',glb:'xbot',tint:0xff38c8,emi:0x38e2ff,emiAmt:.52,metal:.78,rough:.18,sx:.94,sy:1.04,sz:.94,smooth:{a:'#ff38c8',b:'#1a1236',acc:'#38e2ff',trim:0x140e24,metal:.75,rough:.18,style:'carbon',vis:0x38e2ff},glove:0x140e24,face:0,perk:'Cyberpunk assassin. +14% speed.',speed:1.14},
- {name:'STEALTH RECON',price:0,type:'soldier',glb:'soldier',tint:0x3c523c,emi:0x60a860,emiAmt:.14,metal:.36,rough:.42,sx:.97,sy:1,sz:.97,smooth:{a:'#3e523c',b:'#1b241a',acc:'#8ef08e',trim:0x141a14,metal:.4,rough:.42,style:'satin',vis:0x8ef08e},glove:0x141a14,face:1,perk:'Tactical recon. Enemies miss more.',stealth:1.35},
- {name:'OMEGA CHROME',price:0,type:'heavy',glb:'xbot',tint:0xdbe6f2,emi:0x29c9ff,emiAmt:.45,metal:.92,rough:.14,sx:1.1,sy:1.06,sz:1.1,smooth:{a:'#dbe6f2',b:'#506276',acc:'#38e2ff',trim:0x1a222c,metal:.92,rough:.14,style:'hex',vis:0x38e2ff},glove:0x1a222c,face:2,perk:'Chrome heavy bot. +60 health & +40 armor!',hp:60,armor:40},
+ {name:'SWAT TACTICAL',   price:0,type:'soldier',glb:'swat',      smooth:{a:'#2c3a48',b:'#161d24',acc:'#38e2ff',trim:0x1b2430,metal:.5,rough:.3,style:'satin',vis:0x38e2ff},glove:0x1b222c,face:0,perk:'Balanced tactical SWAT operator.'},
+ {name:'ORBITAL SUIT',    price:0,type:'soldier',glb:'spacesuit', smooth:{a:'#e6e0d8',b:'#8c7e72',acc:'#ff8a28',trim:0x2a241d,metal:.45,rough:.28,style:'satin',vis:0xffaa44},glove:0x2d2926,face:1,perk:'Zero-G suit. +12% movement speed.',speed:1.12},
+ {name:'CYBERPUNK',       price:0,type:'soldier',glb:'cyber',     smooth:{a:'#6b7280',b:'#18181b',acc:'#ff8800',trim:0x18181b,metal:.72,rough:.22,style:'carbon',vis:0xff9922},glove:0x18181b,face:2,perk:'Street cyber-merc. Reloads 20% faster.',reload:.8},
+ {name:'SCI-FI VALKYRIE', price:0,type:'soldier',glb:'scifi',     smooth:{a:'#0e7490',b:'#082f49',acc:'#38e2ff',trim:0x151e2c,metal:.7,rough:.22,style:'hex',vis:0x38e2ff},glove:0x101c28,face:2,perk:'Armored sci-fi pilot. Health refills faster.',regen:true},
+ {name:'SPEC-OPS AGENT',  price:0,type:'soldier',glb:'specops',   smooth:{a:'#334155',b:'#0f172a',acc:'#40e38c',trim:0x101820,metal:.5,rough:.34,style:'carbon',vis:0x40e38c},glove:0x141d24,face:3,perk:'Covert specialist. Enemies aim worse.',stealth:1.4},
+ {name:'ROYAL WARDEN',    price:0,type:'heavy',  glb:'knight',    smooth:{a:'#94a3b8',b:'#334155',acc:'#f5c242',trim:0x22252b,metal:.88,rough:.22,style:'hex',vis:0x38e2ff},glove:0x22262c,face:1,perk:'Armored warden. +60 health & +40 armor!',hp:60,armor:40},
+ {name:'SHADOW PUNK',     price:0,type:'soldier',glb:'punk',      smooth:{a:'#2a2024',b:'#120e10',acc:'#e11d48',trim:0x141012,metal:.38,rough:.42,style:'satin',vis:0xff4d6d},glove:0x181416,face:0,perk:'Street brawler. +14% sprint speed.',speed:1.14},
+ {name:'NEON REBEL',      price:0,type:'soldier',glb:'rebel',     smooth:{a:'#701a75',b:'#1e1b4b',acc:'#f472b6',trim:0x181024,metal:.48,rough:.32,style:'carbon',vis:0xf472b6},glove:0x181220,face:2,perk:'Outlaw gunner. +25% credits & +1 grenade.',cash:1.25,frag:1},
+ {name:'DIRECTOR',        price:0,type:'soldier',glb:'director',  smooth:{a:'#1e293b',b:'#0f172a',acc:'#38e2ff',trim:0x0f172a,metal:.3,rough:.46,style:'satin',vis:0x38e2ff},glove:0x1a1e24,face:3,perk:'Executive mastermind. +30% credits!',cash:1.3},
+ {name:'PATHFINDER',      price:0,type:'soldier',glb:'adventurer',smooth:{a:'#785432',b:'#3c2818',acc:'#40e38c',trim:0x241a10,metal:.32,rough:.5,style:'satin',vis:0x40e38c},glove:0x281e16,face:0,perk:'Frontier scout. +10% speed & +15% credits.',speed:1.1,cash:1.15},
+ {name:'IRON KING',       price:0,type:'heavy',  glb:'king',      smooth:{a:'#475569',b:'#1e293b',acc:'#fbbf24',trim:0x18202c,metal:.78,rough:.26,style:'hex',vis:0xfbbf24},glove:0x1c2026,face:1,perk:'Heavy monarch. +50 health & +50 armor.',hp:50,armor:50},
+ {name:'ARCANE WITCH',    price:0,type:'soldier',glb:'witch',     smooth:{a:'#4c1d95',b:'#1e1b4b',acc:'#c084fc',trim:0x1a1030,metal:.34,rough:.44,style:'satin',vis:0xc084fc},glove:0x1c1428,face:2,perk:'Shadow mystic. Faster reload & stealth.',reload:.85,stealth:1.35},
 ];
 const owned_op=i=>save.all||save.ops.includes(i);
 const myOp=()=>OPS[owned_op(save.op)?save.op:0];
 save.ops=save.ops||[0];save.op=save.op||0;
-if(!save.cosmeticPack){save.cosmeticPack=1;save.ops=[];for(let i=0;i<OPS.length;i++)save.ops.push(i);for(let i=0;i<SKINS.length;i++)if(!save.skins.includes(i))save.skins.push(i);if(save.op>=OPS.length)save.op=3;persist()}
+if(save.cosmeticPack!==2){save.cosmeticPack=2;save.ops=[];for(let i=0;i<OPS.length;i++)save.ops.push(i);for(let i=0;i<SKINS.length;i++)if(!save.skins.includes(i))save.skins.push(i);if(save.op>=OPS.length)save.op=0;persist()}
+loadDefaultSoldier();
 const opCloth=OPS.map(o=>smoothArmorMats(o).main);
 const mySleeve=std({roughness:.28,metalness:.55,envMapIntensity:.75}),myGlove=std({roughness:.35,metalness:.35});
 guns.forEach(g=>g.children.filter(c=>c.userData.arm).forEach(a=>a.traverse(o=>{if(o.material===M.sleeve)o.material=mySleeve;else if(o.material===M.glove)o.material=myGlove})));
 function applyOp(){const i=OPS.indexOf(myOp()),o=OPS[i],c=opCloth[i];mySleeve.map=c.map;mySleeve.normalMap=c.normalMap;mySleeve.roughness=.24;mySleeve.metalness=.55;mySleeve.needsUpdate=true;myGlove.color.set(o.glove)}
 applyOp();
-let PORTRAITS=null;
-function renderPortraits(){ // real 3D Soldier.glb / Xbot.glb portraits for EVERY cosmetic!
-  const rd=new THREE.WebGLRenderer({antialias:true,alpha:true});rd.setSize(280,360,false);rd.outputEncoding=THREE.sRGBEncoding;
-  const out=OPS.map(o=>{
-    const sc=new THREE.Scene(),geos=[],mats=[];
-    let body=cloneRealModel(o.glb||'soldier',{tint:o.tint||0xffffff,emissive:o.emi||0,emiAmt:o.emiAmt||0,metal:o.metal||.45,rough:o.rough||.32,sx:o.sx||1,sy:o.sy||1,sz:o.sz||1});
-    if(!body){body=buildSmoothOp(o,true);const F=FACES[o.face];body.traverse(q=>{if(q.isMesh){if(!q.userData.sharedGeo)geos.push(q.geometry);if(q.material===M.face)q.material=F.face;else if(q.material===M.skin)q.material=F.plain}})}
-    else{body.traverse(q=>{if(q.isMesh&&q.userData.tintMat)mats.push(q.material)});if(body.userData.mixer)body.userData.mixer.update(.1)}
-    body.rotation.y=-.32;sc.add(body,new THREE.HemisphereLight(0xeef6ff,0x2a3648,1.35));
-    const key=new THREE.DirectionalLight(0xfff4e6,1.65);key.position.set(2.5,3.2,3.8);
-    const rim=new THREE.DirectionalLight(0x38e2ff,1.45);rim.position.set(-3,2.2,-2.2);sc.add(key,rim);
-    const cam=new THREE.PerspectiveCamera(31,.78,.1,20);cam.position.set(0,1.02,4.1);cam.lookAt(0,.96,0);
-    rd.render(sc,cam);const url=rd.domElement.toDataURL();
-    if(body.userData&&body.userData.mixer)body.userData.mixer.stopAllAction();
-    geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());return url;
+const PORTRAIT_MAP={};
+let _portRd=null,_portTimer=null;
+function ensurePortraitRd(){
+  if(!_portRd){
+    _portRd=new THREE.WebGLRenderer({antialias:true,alpha:true});
+    _portRd.setSize(280,360,false);
+    _portRd.outputEncoding=THREE.sRGBEncoding;
+  }
+  return _portRd;
+}
+function releasePortraitRdLater(){
+  clearTimeout(_portTimer);
+  _portTimer=setTimeout(()=>{if(_portRd){_portRd.dispose();_portRd.forceContextLoss();_portRd=null}},1500);
+}
+function renderSinglePortrait(key){
+  if(PORTRAIT_MAP[key])return PORTRAIT_MAP[key];
+  if(!GLB_MODELS[key])return null;
+  const rd=ensurePortraitRd();
+  const sc=new THREE.Scene();
+  const body=cloneRealModel(key,{tintAmt:0,clipName:'Idle'});
+  if(!body)return null;
+  if(body.userData.mixer)body.userData.mixer.update(.08);
+  body.rotation.y=-.28;
+  sc.add(body,new THREE.HemisphereLight(0xf0f6ff,0x2a3648,1.5));
+  const keyL=new THREE.DirectionalLight(0xfff4e6,1.85);keyL.position.set(2.4,3.2,3.8);
+  const rimL=new THREE.DirectionalLight(0x38e2ff,1.25);rimL.position.set(-3,2.2,-2.2);
+  const fillL=new THREE.DirectionalLight(0xcce4ff,.75);fillL.position.set(-2.2,.8,2.8);
+  sc.add(keyL,rimL,fillL);
+  const cam=new THREE.PerspectiveCamera(31,.78,.1,20);
+  cam.position.set(0,1.02,4.15);cam.lookAt(0,.96,0);
+  rd.render(sc,cam);
+  const url=rd.domElement.toDataURL();
+  disposeGlbWrap(body);
+  PORTRAIT_MAP[key]=url;
+  releasePortraitRdLater();
+  return url;
+}
+function updatePortraitCard(key){
+  const img=document.querySelector(`#cards img.portrait[data-glb="${key}"]`);
+  if(!img)return;
+  const url=renderSinglePortrait(key);
+  if(url){img.src=url;img.classList.remove('loading')}
+}
+function renderPortraits(){
+  OPS.forEach(o=>{
+    if(GLB_MODELS[o.glb]&&!PORTRAIT_MAP[o.glb])renderSinglePortrait(o.glb);
   });
-  rd.dispose();rd.forceContextLoss();return out;
+  return OPS.map(o=>PORTRAIT_MAP[o.glb]||'');
 }
 function droneModel(){const root=new THREE.Group(),rot=[];mesh(G.sph,M.drone,.36,.2,.42,0,0,0,root);mesh(G.sph,EYE,.09,.09,.06,0,-.02,.42,root,false);
   for(const x of[-1,1])for(const z of[-1,1]){mesh(G.box,M.black,.5,.04,.05,x*.34,0,z*.32,root).rotation.y=-x*z*.75;const r=mesh(G.box,M.steel,.5,.012,.045,x*.54,.1,z*.5,root);rot.push(r)}
@@ -1734,7 +1873,7 @@ function bossModel(tier){
 }
 
 function makeEnemy(type,x,z){
-  const T=TYPES[type], m=type==='drone'?droneModel():humanoid(M[T.mat],type);
+  const T=TYPES[type], m=type==='drone'?(cloneRealModel('e_drone',{tintAmt:0,clipName:'Idle'})||droneModel()):humanoid(M[T.mat],type);
   m.scale.setScalar(T.s);m.position.set(x,0,z);scene.add(m);
   const e={type,T,m,pos:m.position,hp:T.hp*cfg.hp,max:T.hp*cfg.hp,rad:.45*T.s,cool:rand(.8,2.2),phase:rand(0,6),strafe:Math.random()<.5?1:-1,strafeT:rand(1,3),burst:0,burstT:0,aimT:0,dead:false,deadT:0,y:type==='drone'?3:0,stuck:0,dodge:0,dodgeT:1,flinch:0,kickT:0,fall:Math.random()<.7?-1:1,roll:rand(-.35,.35)};
   if(type==='drone')m.position.y=e.y;
@@ -1984,7 +2123,8 @@ function stepEnemy(e,dt){
   if(e.type==='drone'){
     e.pos.y=lerp(e.pos.y,see?2.9:6,1-Math.exp(-dt*2.4))+Math.sin(time*3+e.phase)*.01;
     e.m.rotation.x=lerp(e.m.rotation.x,clamp(mlen*.14,0,.18),1-Math.exp(-dt*8));
-    for(const r of e.m.userData.rot)r.rotation.y+=dt*42;
+    if(e.m.userData&&e.m.userData.isGlb)setGlbAnim(e.m,mlen>.2?'Walk':'Idle',dt);
+    else if(e.m.userData&&e.m.userData.rot)for(const r of e.m.userData.rot)r.rotation.y+=dt*42;
   }else if(e.m.userData&&e.m.userData.isGlb){
     const moving=actualSpd>.25;
     setGlbAnim(e.m,moving?(actualSpd>4.1?'Run':'Walk'):'Idle',dt);
@@ -2349,8 +2489,9 @@ function syncLobbySquad(force=false){
   list.forEach((f,idx)=>{
     const ped=squadPedestals[idx];if(!ped)return;
     const o=OPS[f.op]||OPS[0],F=FACES[o.face];
-    const tintCol=new THREE.Color(o.smooth&&o.smooth.acc||0x38e2ff).getHex();
-    let m=cloneRealModel(o.glb||'soldier',{tint:f.status==='OFFLINE'?0x38e2ff:(o.tint||0x38e2ff),emissive:f.status==='OFFLINE'?0x165a78:(o.emi||0),emiAmt:f.status==='OFFLINE'?.4:(o.emiAmt||0),holo:f.status==='OFFLINE',metal:o.metal||.45,rough:o.rough||.32,sx:o.sx||1,sy:o.sy||1,sz:o.sz||1});
+    const fk=o.glb||'swat';
+    if(!GLB_MODELS[fk])loadGlbModel(fk);
+    let m=cloneRealModel(fk,{tintAmt:0,holo:f.status==='OFFLINE'});
     if(!m){
       m=buildSmoothOp(o,true);
       m.traverse(q=>{if(q.material===M.face)q.material=F.face;else if(q.material===M.skin)q.material=F.plain});
@@ -2369,10 +2510,12 @@ function syncLobbySquad(force=false){
   renderer.shadowMap.needsUpdate=true;
 }
 window.syncLobbySquad=syncLobbySquad;
-function removeHero(){plinth.visible=false;lobbyStage.visible=false;clearSquadChars();if(!hero)return;if(hero.userData&&hero.userData.mixer)hero.userData.mixer.stopAllAction();hero.traverse(q=>{if(q.isMesh){if(!q.userData.sharedGeo)q.geometry.dispose();if((q.userData.tintMat||q.userData.holoMat)&&q.material)q.material.dispose()}});scene.remove(hero);hero=null}
+function removeHero(){plinth.visible=false;lobbyStage.visible=false;clearSquadChars();if(!hero)return;disposeGlbWrap(hero);hero.traverse(q=>{if(q.isMesh){if(!q.userData.sharedGeo)q.geometry.dispose();if((q.userData.tintMat||q.userData.holoMat)&&q.material&&!Array.isArray(q.material))q.material.dispose()}});scene.remove(hero);hero=null}
 function makeHero(){removeHero();const o=myOp(),F=FACES[o.face];
   if(window.customHeroObj){hero=window.customHeroObj.clone();hero.position.set(0,.14,26);scene.add(hero);plinth.visible=true;lobbyStage.visible=true;renderer.shadowMap.needsUpdate=true;syncLobbySquad(true);return}
-  const realHero=cloneRealModel(o.glb||'soldier',{tint:o.tint||0xffffff,emissive:o.emi||0,emiAmt:o.emiAmt||0,metal:o.metal||.45,rough:o.rough||.32,sx:o.sx||1,sy:o.sy||1,sz:o.sz||1});
+  const hk=o.glb||'swat';
+  if(!GLB_MODELS[hk])loadGlbModel(hk);
+  const realHero=cloneRealModel(hk,{tintAmt:0});
   if(realHero){hero=realHero;hero.position.set(0,.14,26);scene.add(hero);plinth.visible=true;lobbyStage.visible=true;renderer.shadowMap.needsUpdate=true;syncLobbySquad(true);return}
   hero=buildSmoothOp(o,true);
   hero.traverse(q=>{if(q.material===M.face)q.material=F.face;else if(q.material===M.skin)q.material=F.plain});hero.position.set(0,.14,26);scene.add(hero);plinth.visible=true;lobbyStage.visible=true;renderer.shadowMap.needsUpdate=true;syncLobbySquad(true)}
@@ -2515,10 +2658,15 @@ function buildShop(){
   const buy=(n,fn)=>()=>{save.cash-=n;fn()};
   const stat=(n,v)=>`<div class="stat">${n}<i style="--v:${clamp(v*100,6,100)}%"></i></div>`;
   const section=t=>cur=t;
-  PORTRAITS=PORTRAITS||renderPortraits();
   section('COSMETICS');
-  OPS.forEach((o,i)=>{const have=owned_op(i),eq=myOp()===o,pick=()=>{save.op=i;applyOp();if(state==='menu')makeHero()};
-    card(`<img class="portrait" src="${PORTRAITS[i]}" alt="${o.name}"><h3>${o.name}</h3><p>${o.perk}</p>`,eq?'SELECTED':have?'SELECT':'BUY · '+o.price,have?!eq:save.cash>=o.price,have?pick:buy(o.price,()=>{save.ops.push(i);pick()}),eq)});
+  const BLANK_IMG='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+  OPS.forEach((o,i)=>{
+    const have=owned_op(i),eq=myOp()===o,pick=()=>{save.op=i;applyOp();if(state==='menu')makeHero()};
+    const gk=o.glb||'swat';
+    const ready=PORTRAIT_MAP[gk]||(GLB_MODELS[gk]?renderSinglePortrait(gk):null);
+    if(!GLB_MODELS[gk]&&cur===shopTab)loadGlbModel(gk);
+    card(`<img class="portrait${ready?'':' loading'}" data-glb="${gk}" src="${ready||BLANK_IMG}" alt="${o.name}"><h3>${o.name}</h3><p>${o.perk}</p>`,eq?'SELECTED':have?'SELECT':'BUY · '+o.price,have?!eq:save.cash>=o.price,have?pick:buy(o.price,()=>{save.ops.push(i);pick()}),eq);
+  });
   section('GUNS');
   WEAPONS.forEach((w,i)=>{const have=owns(i),eq=have&&save.weapon===i;
     card(`<img src="${ICONS[i]}" alt="${w.name}"><h3>${w.name}</h3><p>${w.desc}</p>`+stat('DAMAGE',Math.sqrt(w.dmg*w.pellets/260))+stat('FIRE RATE',Math.sqrt(.045/w.rate))+stat('AMMO',Math.sqrt(w.mag/200)),
@@ -2909,8 +3057,14 @@ function spawnSelf(){ // somewhere open, as far from the others as we can find
 function nameTag(name,col){const t=canvasTex(256,(g,s)=>{g.clearRect(0,0,s,s);g.font='700 40px Rajdhani,sans-serif';g.textAlign='center';g.lineWidth=7;g.strokeStyle='rgba(0,0,0,.85)';g.strokeText(name,128,140);g.fillStyle=col;g.fillText(name,128,140)});
   t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;const m=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));m.scale.set(1.8,1.8,1);return m}
 function makeAvatar(p){
-  const d=p.presence,i=Math.round(num(d.op,0,OPS.length-1)),o=OPS[i],F=FACES[o.face],m=buildSmoothOp(o,true),name=txt(d.n);
-  m.traverse(q=>{if(q.material===M.face)q.material=F.face;else if(q.material===M.skin)q.material=F.plain});
+  const d=p.presence,i=Math.round(num(d.op,0,OPS.length-1)),o=OPS[i],F=FACES[o.face],name=txt(d.n);
+  const gk=o.glb||'swat';
+  let m=cloneRealModel(gk,{tintAmt:0,clipName:'Idle'});
+  if(!m){
+    if(!GLB_MODELS[gk])loadGlbModel(gk);
+    m=buildSmoothOp(o,true);
+    m.traverse(q=>{if(q.material===M.face)q.material=F.face;else if(q.material===M.skin)q.material=F.plain});
+  }
   const tagCol=net.mode==='tdm'?(teamOf(p.peer)===0?'#38e2ff':'#ff5e4d'):(net.mode==='dm'?'#ff8a70':'#7fe0ff');
   const tag=nameTag(name,tagCol);tag.position.y=2.25;m.add(tag);scene.add(m);
   const n=k=>m.getObjectByName(k);
@@ -2918,7 +3072,7 @@ function makeAvatar(p){
     u:{legs:[n('leg0'),n('leg1')],knees:[n('knee0'),n('knee1')],arms:n('arms')}};
   const q=list(d.p);a.pos.set(num(q[0],-HALF,HALF),num(q[1],0,12),num(q[2],-HALF,HALF));a.to.copy(a.pos);M_.av.set(p.peer,a);if(isDmMode(net.mode)&&!(net.mode==='tdm'&&teamOf(p.peer)===teamOf(myPeer())))enemies.push(a);return a;
 }
-function dropAvatar(a){scene.remove(a.m);a.m.traverse(q=>{if(q.isMesh&&!q.userData.sharedGeo)q.geometry.dispose()});a.tag.material.map.dispose();a.tag.material.dispose();const i=enemies.indexOf(a);if(i>=0)enemies.splice(i,1)}
+function dropAvatar(a){disposeGlbWrap(a.m);scene.remove(a.m);a.m.traverse(q=>{if(q.isMesh&&!q.userData.sharedGeo)q.geometry.dispose()});a.tag.material.map.dispose();a.tag.material.dispose();const i=enemies.indexOf(a);if(i>=0)enemies.splice(i,1)}
 function clearAvatars(){for(const a of M_.av.values())if(!a.gone)dropAvatar(a);M_.av.clear()}
 function syncAvatars(){
   const here=new Set(),me=myPeer();
@@ -2951,6 +3105,10 @@ function stepAvatars(dt){
     a.tag.visible=true;
     const realSpd=dt>0?Math.hypot(a.pos.x-ox,a.pos.z-oz)/dt:0;
     const mv=realSpd>.35;if(mv)a.phase+=realSpd*dt*1.85;
+    if(a.m.userData&&a.m.userData.isGlb){
+      setGlbAnim(a.m,mv?(realSpd>4.1?'Run':'Walk'):'Idle',dt);
+      continue;
+    }
     const amp=clamp(realSpd/6.5,0,1)*.68;
     const sw=mv?Math.sin(a.phase)*amp:0,u=a.u;
     if(u.legs[0])u.legs[0].rotation.x=lerp(u.legs[0].rotation.x,sw,lk);
