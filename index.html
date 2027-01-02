@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="manifest.json?v=31">
+<link rel="manifest" href="manifest.json?v=32">
 <link rel="apple-touch-icon" href="icon-192.png?v=24">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -323,6 +323,14 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
 }
 .tiles svg{width:22px;height:22px;fill:var(--cyan);filter:drop-shadow(0 0 6px rgba(56,226,255,.45));transition:fill .15s,filter .15s}
 #menu .tiles button:hover:not(:disabled) svg{fill:#fff;filter:drop-shadow(0 0 10px rgba(120,242,255,.85))}
+#bInstallApp{
+  display:none;width:100%;min-width:0;padding:8px 14px;font-size:11.5px;letter-spacing:.18em;
+  clip-path:var(--cut-sm);border:1px solid rgba(64,227,140,.58);color:#d7ffe9;
+  background:linear-gradient(145deg,rgba(12,56,42,.82),rgba(6,24,20,.9));
+  box-shadow:inset 3px 0 0 var(--emerald),0 4px 14px rgba(0,0,0,.35);
+}
+#bInstallApp.show{display:flex;align-items:center;justify-content:center;gap:8px}
+#bInstallApp:hover:not(:disabled){border-color:var(--emerald);box-shadow:0 0 18px rgba(64,227,140,.35),inset 3px 0 0 var(--emerald)}
 .chip.acc{cursor:pointer;display:flex;align-items:center;gap:8px;min-width:0;padding:5px 12px;border-bottom-color:var(--cyan);pointer-events:auto}
 .chip.acc:hover{border-color:var(--amber)}
 .chip.acc.signed{border-bottom-color:var(--emerald)}
@@ -715,7 +723,7 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
     <div id="ldTrack"><i id="ldBar"></i></div>
   </div>
   <div id="ldTip">TIP: Sprint + Crouch (C) triggers a fast Tactical Slide!</div>
-  <span id="ldVer">IRON SIEGE 100 · BUILD 31</span>
+  <span id="ldVer">IRON SIEGE 100 · BUILD 32</span>
 </div>
 <canvas id="game"></canvas>
 <div id="vig"></div><canvas id="gore" width="640" height="360"></canvas><div id="flash"></div><div id="scope"></div><div id="hurt"></div>
@@ -748,6 +756,7 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
     <img src="logo.jpg?v=29" class="logo" alt="Iron Siege 100">
     <button id="bPlay">PLAY</button>
     <button class="alt" id="bMulti">MULTIPLAYER</button>
+    <button class="alt" id="bInstallApp">⬇ INSTALL APP</button>
     <div id="diff"><span>ENEMY STRENGTH</span><button data-d="easy">EASY</button><button data-d="normal">NORMAL</button><button data-d="hard">HARD</button></div>
     <div class="tiles">
       <button class="alt" id="bShop1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h13V6h3v2h2v4h-7l-1 2h-2l1 5H8l-1-5H3z"/></svg><span>ARMORY</span></button>
@@ -961,8 +970,34 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
   <button id="bRotateSkip">Continue vertical</button>
 </div>
 
-<script src="firebase-config.js?v=31"></script>
-<script src="game.js?v=31"></script>
-<script src="social.js?v=31"></script>
+<script src="firebase-config.js?v=32"></script>
+<script src="game.js?v=32"></script>
+<script src="social.js?v=32"></script>
+<script>
+(function(){
+  if('serviceWorker' in navigator){
+    window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=32').catch(()=>{}));
+  }
+  let deferredPrompt=null;
+  const btn=document.getElementById('bInstallApp');
+  const isStandalone=window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches||window.navigator.standalone===true;
+  if(isStandalone&&btn)btn.classList.remove('show');
+  window.addEventListener('beforeinstallprompt',e=>{
+    e.preventDefault();
+    deferredPrompt=e;
+    if(btn&&!isStandalone)btn.classList.add('show');
+  });
+  if(btn){
+    btn.addEventListener('click',async()=>{
+      if(!deferredPrompt)return;
+      deferredPrompt.prompt();
+      try{await deferredPrompt.userChoice}catch{}
+      deferredPrompt=null;
+      btn.classList.remove('show');
+    });
+  }
+  window.addEventListener('appinstalled',()=>{deferredPrompt=null;if(btn)btn.classList.remove('show')});
+})();
+</script>
 </body>
 </html>
