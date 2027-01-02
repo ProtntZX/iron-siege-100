@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="manifest.json?v=39">
+<link rel="manifest" href="manifest.json?v=40">
 <link rel="apple-touch-icon" href="icon-192.png?v=24">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -660,11 +660,13 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
   box-shadow:0 8px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.1);
   transition:transform .16s,box-shadow .16s,border-color .16s;animation:rise .34s backwards;
 }
-.card:hover{transform:translateY(-4px);border-color:var(--amber);box-shadow:0 14px 32px rgba(0,0,0,.6),0 0 20px rgba(255,158,44,.2)}
-.card.eq{border-color:var(--amber);box-shadow:inset 0 0 28px rgba(255,158,44,.14),0 10px 28px rgba(0,0,0,.5)}
+.card:hover{transform:translateY(-4px);border-color:var(--cyan);box-shadow:0 14px 32px rgba(0,0,0,.6),0 0 20px rgba(56,226,255,.24)}
+.card.eq{border-color:var(--cyan);box-shadow:inset 0 0 28px rgba(56,226,255,.16),0 10px 28px rgba(0,0,0,.5)}
 .card.eq::before{content:"● EQUIPPED";align-self:flex-end;font-family:var(--disp);font-size:10px;font-weight:700;letter-spacing:.18em;color:var(--amber-hot)}
 .card img{width:100%;height:86px;object-fit:contain;filter:brightness(1.55) drop-shadow(0 6px 10px rgba(0,0,0,.55))}
 .card img.portrait{height:190px;filter:none;background:radial-gradient(ellipse at 50% 42%,rgba(56,226,255,.18),transparent 72%)}
+.card img.portrait.loading{background:linear-gradient(110deg,rgba(14,24,36,.9) 25%,rgba(56,226,255,.22) 50%,rgba(14,24,36,.9) 75%);background-size:200% 100%;animation:shimmer 1.15s infinite linear}
+@keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
 .card h3{font-size:16px;color:#fff;letter-spacing:.12em}
 .card p{font-size:13px;line-height:1.35;color:#a8b8c8}
 .card button{min-width:0;width:100%;padding:9px;margin-top:auto;font-size:13px}
@@ -1059,13 +1061,13 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
   <button id="bRotateSkip">Continue vertical</button>
 </div>
 
-<script src="firebase-config.js?v=39"></script>
-<script src="game.js?v=39"></script>
-<script src="social.js?v=39"></script>
+<script src="firebase-config.js?v=40"></script>
+<script src="game.js?v=40"></script>
+<script src="social.js?v=40"></script>
 <script>
 (function(){
   if('serviceWorker' in navigator){
-    window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=39').catch(()=>{}));
+    window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=40').catch(()=>{}));
   }
   let deferredPrompt=null;
   const btn=document.getElementById('bInstallApp');
