@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="manifest.json?v=26">
+<link rel="manifest" href="manifest.json?v=27">
 <link rel="apple-touch-icon" href="icon-192.png?v=24">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -235,7 +235,31 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
     linear-gradient(0deg,rgba(4,6,10,.62) 0%,transparent 28%,transparent 78%,rgba(4,6,10,.55) 100%);
 }
 .lobby{width:min(395px,44vw);display:flex;flex-direction:column;align-items:stretch;gap:11px;margin:auto 0}
-#menu .logo{width:100%;max-height:30vh;filter:drop-shadow(0 12px 32px rgba(0,0,0,.7))}
+#menu .logo{width:100%;max-height:22vh;object-fit:contain;mix-blend-mode:screen;filter:drop-shadow(0 0 22px rgba(255,140,30,.32))}
+#loadScreen{
+  position:fixed;inset:0;z-index:9500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+  padding:28px;background:#05070b radial-gradient(ellipse at 50% 42%,rgba(28,46,66,.52),rgba(4,6,10,.96) 72%);
+  overflow:hidden;transition:opacity .48s ease,visibility .48s ease;
+}
+#loadScreen::before{
+  content:"";position:absolute;inset:-4%;background:url('lobby-bg.jpg?v=14') center/cover no-repeat;opacity:.34;
+  animation:ldZoom 7s ease-out forwards;pointer-events:none;
+}
+#loadScreen::after{
+  content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 20%,rgba(4,6,10,.92) 82%);pointer-events:none;
+}
+#loadScreen.hide{opacity:0;visibility:hidden;pointer-events:none}
+#loadScreen>*{position:relative;z-index:1}
+#ldLogo{width:min(540px,84vw);max-height:26vh;object-fit:contain;mix-blend-mode:screen;animation:ldPulse 2s ease-in-out infinite}
+#ldWrap{width:min(440px,82vw);display:flex;flex-direction:column;gap:8px}
+#ldMeta{display:flex;justify-content:space-between;font-family:var(--disp);font-size:11.5px;letter-spacing:.2em;color:#bfd2e4;font-weight:700}
+#ldPct{color:var(--amber-hot)}
+#ldTrack{height:10px;background:rgba(255,255,255,.09);border:1px solid rgba(160,205,225,.28);transform:skewX(-18deg);overflow:hidden;position:relative}
+#ldBar{display:block;height:100%;width:12%;background:linear-gradient(90deg,#e05318,#ffaa3a 58%,#38e2ff);box-shadow:0 0 18px rgba(255,158,44,.65);transition:width .24s ease-out}
+#ldTip{font-size:12.5px;letter-spacing:.08em;color:#8ea6bc;text-align:center;max-width:460px;min-height:18px}
+#ldVer{position:absolute;bottom:14px;right:18px;font-family:var(--disp);font-size:10px;letter-spacing:.18em;color:rgba(160,190,215,.45)}
+@keyframes ldZoom{from{transform:scale(1)}to{transform:scale(1.08)}}
+@keyframes ldPulse{0%,100%{filter:drop-shadow(0 0 18px rgba(255,130,30,.28))}50%{filter:drop-shadow(0 0 34px rgba(255,158,44,.52))}}
 #bPlay{
   width:100%;padding:14px 20px;border:1px solid #ffd28a;clip-path:var(--cut);
   background:linear-gradient(105deg,#ffb53d 0%,#e85518 52%,#9e1f0e 100%);
@@ -649,6 +673,15 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
 </style>
 </head>
 <body>
+<div id="loadScreen" role="status" aria-label="Loading Iron Siege 100">
+  <img id="ldLogo" src="logo.jpg?v=27" alt="Iron Siege 100">
+  <div id="ldWrap">
+    <div id="ldMeta"><span id="ldStage">INITIALIZING ENGINE…</span><span id="ldPct">12%</span></div>
+    <div id="ldTrack"><i id="ldBar"></i></div>
+  </div>
+  <div id="ldTip">TIP: Sprint + Crouch (C) triggers a fast Tactical Slide!</div>
+  <span id="ldVer">IRON SIEGE 100 · BUILD 27</span>
+</div>
 <canvas id="game"></canvas>
 <div id="vig"></div><canvas id="gore" width="640" height="360"></canvas><div id="flash"></div><div id="scope"></div><div id="hurt"></div>
 
@@ -677,30 +710,7 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
 
 <div class="screen on" id="menu">
   <div class="lobby">
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 500" class="logo" role="img" aria-label="Iron Siege 100">
-<defs>
-<radialGradient id="lg-bg" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#2a1a14"/><stop offset=".55" stop-color="#10141b"/><stop offset="1" stop-color="#05070a"/></radialGradient>
-<linearGradient id="lg-steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f8fc"/><stop offset=".48" stop-color="#aab6c4"/><stop offset=".52" stop-color="#6c7886"/><stop offset="1" stop-color="#cdd6df"/></linearGradient>
-<linearGradient id="lg-amb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset=".55" stop-color="#ff8a24"/><stop offset="1" stop-color="#c2430f"/></linearGradient>
-<linearGradient id="lg-dark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3440"/><stop offset="1" stop-color="#0b0f14"/></linearGradient>
-<filter id="lg-glow" x="-60%" y="-150%" width="220%" height="400%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-</defs>
-<g transform="translate(360 142)">
- <circle r="118" fill="none" stroke="url(#lg-amb)" stroke-width="7" stroke-dasharray="148 37.3" transform="rotate(-81)"/>
- <path d="M-7-140H7V-98H-7Z M-7 98H7V126H-7Z M-140-7H-98V7H-140Z M98-7H140V7H98Z" fill="url(#lg-amb)"/>
- <path d="M0-104 84-66V26L50 78 0 108-50 78-84 26V-66Z" fill="url(#lg-dark)" stroke="url(#lg-steel)" stroke-width="9" stroke-linejoin="round"/>
- <path d="M0-78 56-52 62-8 44 2H-44L-62-8-56-52Z" fill="url(#lg-steel)"/>
- <path d="M-7-86H7L11-26H-11Z" fill="url(#lg-amb)"/>
- <path d="M-54-14 -12-4V14L-50 4Z M54-14 12-4V14L50 4Z" fill="#ff3a24" filter="url(#lg-glow)"/>
- <path d="M-44 18-16 28 -10 52H10L16 28 44 18 32 62 0 86-32 62Z" fill="url(#lg-steel)"/>
- <path d="M-20 62H20 M-15 70H15" stroke="#0b0f14" stroke-width="3.5"/>
- <g fill="#0b0f14"><circle cx="-46" cy="-42" r="4"/><circle cx="46" cy="-42" r="4"/></g>
-</g>
-<g transform="translate(25.599999999999966 301) scale(1.1)" fill="#7a2408" fill-rule="evenodd" ><path transform="translate(0 0)" d="M0 8 8 0H26V92L18 100H0Z"/><path transform="translate(35 0)" d="M0 0H52L66 14V46L53 58L66 100H43L32 62H24V100H0Z M24 20V42H42V20Z"/><path transform="translate(110 0)" d="M16 0H52L68 16V84L52 100H16L0 84V16Z M24 24V76L28 80H40L44 76V24L40 20H28Z"/><path transform="translate(187 0)" d="M0 0H22L46 52V0H68V100H46L22 48V100H0Z"/><path transform="translate(298 0)" d="M14 0H64V22H24V39H50L64 53V86L50 100H0V78H40V61H14L0 47V14Z"/><path transform="translate(371 0)" d="M0 8 8 0H26V92L18 100H0Z"/><path transform="translate(406 0)" d="M0 0H58V22H24V39H50V61H24V78H58V100H0Z"/><path transform="translate(473 0)" d="M16 0H68V22H28L24 26V74L28 78H44V62H36V44H68V84L52 100H16L0 84V16Z"/><path transform="translate(550 0)" d="M0 0H58V22H24V39H50V61H24V78H58V100H0Z"/></g><g transform="translate(25.599999999999966 292) scale(1.1)" fill="#05070a" fill-rule="evenodd" stroke="#05070a" stroke-width="12" stroke-linejoin="round"><path transform="translate(0 0)" d="M0 8 8 0H26V92L18 100H0Z"/><path transform="translate(35 0)" d="M0 0H52L66 14V46L53 58L66 100H43L32 62H24V100H0Z M24 20V42H42V20Z"/><path transform="translate(110 0)" d="M16 0H52L68 16V84L52 100H16L0 84V16Z M24 24V76L28 80H40L44 76V24L40 20H28Z"/><path transform="translate(187 0)" d="M0 0H22L46 52V0H68V100H46L22 48V100H0Z"/><path transform="translate(298 0)" d="M14 0H64V22H24V39H50L64 53V86L50 100H0V78H40V61H14L0 47V14Z"/><path transform="translate(371 0)" d="M0 8 8 0H26V92L18 100H0Z"/><path transform="translate(406 0)" d="M0 0H58V22H24V39H50V61H24V78H58V100H0Z"/><path transform="translate(473 0)" d="M16 0H68V22H28L24 26V74L28 78H44V62H36V44H68V84L52 100H16L0 84V16Z"/><path transform="translate(550 0)" d="M0 0H58V22H24V39H50V61H24V78H58V100H0Z"/></g><g transform="translate(25.599999999999966 292) scale(1.1)" fill="url(#lg-steel)" fill-rule="evenodd" ><path transform="translate(0 0)" d="M0 8 8 0H26V92L18 100H0Z"/><path transform="translate(35 0)" d="M0 0H52L66 14V46L53 58L66 100H43L32 62H24V100H0Z M24 20V42H42V20Z"/><path transform="translate(110 0)" d="M16 0H52L68 16V84L52 100H16L0 84V16Z M24 24V76L28 80H40L44 76V24L40 20H28Z"/><path transform="translate(187 0)" d="M0 0H22L46 52V0H68V100H46L22 48V100H0Z"/><path transform="translate(298 0)" d="M14 0H64V22H24V39H50L64 53V86L50 100H0V78H40V61H14L0 47V14Z"/><path transform="translate(371 0)" d="M0 8 8 0H26V92L18 100H0Z"/><path transform="translate(406 0)" d="M0 0H58V22H24V39H50V61H24V78H58V100H0Z"/><path transform="translate(473 0)" d="M16 0H68V22H28L24 26V74L28 78H44V62H36V44H68V84L52 100H16L0 84V16Z"/><path transform="translate(550 0)" d="M0 0H58V22H24V39H50V61H24V78H58V100H0Z"/></g>
-<path d="M262 424H458L476 444 458 464H262L244 444Z" fill="url(#lg-amb)"/>
-<path d="M118 444H232 M488 444H602" fill="none" stroke="#ff8a24" stroke-width="5"/>
-<g transform="translate(331.1 427) scale(0.34)" fill="#10141a" fill-rule="evenodd" ><path transform="translate(0 0)" d="M14 0H34V100H12V26L0 30V9Z"/><path transform="translate(44 0)" d="M14 0H44L58 14V86L44 100H14L0 86V14Z M21 22V78H37V22Z"/><path transform="translate(112 0)" d="M14 0H44L58 14V86L44 100H14L0 86V14Z M21 22V78H37V22Z"/></g>
-</svg>
+    <img src="logo.jpg?v=27" class="logo" alt="Iron Siege 100">
     <button id="bPlay">PLAY</button>
     <button class="alt" id="bMulti">MULTIPLAYER</button>
     <div id="diff"><span>ENEMY STRENGTH</span><button data-d="easy">EASY</button><button data-d="normal">NORMAL</button><button data-d="hard">HARD</button></div>
@@ -916,8 +926,8 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
   <button id="bRotateSkip">Continue vertical</button>
 </div>
 
-<script src="firebase-config.js?v=26"></script>
-<script src="game.js?v=26"></script>
-<script src="social.js?v=26"></script>
+<script src="firebase-config.js?v=27"></script>
+<script src="game.js?v=27"></script>
+<script src="social.js?v=27"></script>
 </body>
 </html>
