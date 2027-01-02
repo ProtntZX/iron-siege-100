@@ -9,22 +9,22 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="manifest.json?v=33">
+<link rel="manifest" href="manifest.json?v=34">
 <link rel="apple-touch-icon" href="icon-192.png?v=24">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 /* ===== IRON SIEGE 100 · TACTICAL DESIGN SYSTEM ===== */
 :root{
-  --amber:#ff9e2c;
-  --amber-hot:#ffbe5c;
-  --amber-deep:#c44a0e;
+  --amber:#29c9ff;
+  --amber-hot:#86ecff;
+  --amber-deep:#0c68b8;
   --cyan:#38e2ff;
   --emerald:#40e38c;
   --crimson:#ff473e;
   --ink:#f2f6fa;
   --muted:#8fa0b2;
-  --line:rgba(160,205,225,.22);
-  --line-strong:rgba(255,158,44,.55);
+  --line:rgba(120,205,240,.24);
+  --line-strong:rgba(56,226,255,.55);
   --glass:linear-gradient(145deg,rgba(10,16,24,.9),rgba(6,10,16,.84));
   --glass-solid:rgba(8,13,20,.94);
   --cut:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);
@@ -62,11 +62,11 @@ canvas{display:block}
 h1,h2,h3{font-family:var(--disp);text-transform:uppercase}
 h2{
   font-size:clamp(26px,4.6vw,44px);font-weight:700;letter-spacing:.18em;color:#fff;
-  text-shadow:0 0 28px rgba(255,150,40,.38),0 2px 0 rgba(0,0,0,.6);position:relative;padding-bottom:10px;
+  text-shadow:0 0 28px rgba(56,226,255,.42),0 2px 0 rgba(0,0,0,.6);position:relative;padding-bottom:10px;
 }
 h2::after{
   content:"";position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:110px;height:3px;
-  background:linear-gradient(90deg,transparent,var(--amber),var(--cyan),transparent);
+  background:linear-gradient(90deg,transparent,#1278d4,var(--cyan),transparent);
 }
 h3{font-size:14px;letter-spacing:.2em;color:var(--amber);font-weight:700}
 p{max-width:600px;line-height:1.5;color:#a8b8c8;font-size:15px;font-weight:500}
@@ -76,9 +76,9 @@ input[type="checkbox"]{accent-color:var(--amber);width:16px;height:16px;cursor:p
 /* ===== BUTTONS ===== */
 button{
   font:700 15px var(--disp);letter-spacing:.14em;text-transform:uppercase;color:#fff;cursor:pointer;min-width:210px;
-  padding:12px 28px;border:1px solid #ffba66;clip-path:var(--cut-sm);position:relative;overflow:hidden;
-  background:linear-gradient(125deg,#ffaa3a,#e05318 60%,#9a260a);
-  box-shadow:0 6px 20px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,235,190,.4);
+  padding:12px 28px;border:1px solid #8ef0ff;clip-path:var(--cut-sm);position:relative;overflow:hidden;
+  background:linear-gradient(125deg,#1fd4ff,#0c78d4 58%,#08326a);
+  box-shadow:0 6px 20px rgba(0,0,0,.45),0 0 18px rgba(38,200,255,.22),inset 0 1px 0 rgba(215,248,255,.55);
   transition:transform .12s,filter .14s,border-color .14s,box-shadow .14s;
 }
 button.alt{
@@ -214,7 +214,7 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
   border:1.5px solid rgba(180,220,240,.42);display:flex;align-items:center;justify-content:center;
   font-family:var(--disp);font-size:10px;font-weight:700;letter-spacing:.08em;
 }
-#tFire{right:22px;bottom:92px;width:86px;height:86px;background:rgba(235,88,28,.4);border-color:rgba(255,170,80,.75)}
+#tFire{right:22px;bottom:92px;width:86px;height:86px;background:rgba(28,165,225,.38);border-color:rgba(120,235,255,.78)}
 #tAim{right:120px;bottom:74px}#tJump{right:28px;bottom:192px}#tReload{right:104px;bottom:146px}#tSwap{right:186px;bottom:22px}#tNade{right:200px;bottom:100px;background:rgba(255,158,44,.28);border-color:rgba(255,180,80,.6)}
 #tCrouch{right:116px;bottom:10px;width:54px;height:54px;font-size:9px}
 .tb.on{background:rgba(56,226,255,.34);border-color:var(--cyan);color:#fff;box-shadow:0 0 12px rgba(56,226,255,.45)}
@@ -481,7 +481,7 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
 #chatBox.on{display:flex}
 #chatHead{display:flex;align-items:center;gap:5px;padding:7px 10px;background:rgba(16,28,40,.9);border-bottom:1px solid var(--line)}
 #chatHead button{min-width:0;padding:4px 9px;font-size:11px;letter-spacing:.1em;box-shadow:none}
-#chatHead button.on{background:linear-gradient(125deg,#ff9e2c,#c4440e);border-color:#ffca7a;color:#fff}
+#chatHead button.on{background:linear-gradient(125deg,#1cc3f5,#0e58a8);border-color:#96f3ff;color:#fff}
 #chatHead #bChatClose{margin-left:auto;padding:4px 8px}
 #chatTitle{font-family:var(--disp);font-size:11px;letter-spacing:.1em;color:var(--cyan);margin-left:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #chatMsgs{
@@ -595,7 +595,7 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
 .wallet{font-family:var(--disp);font-size:20px;font-weight:700;color:var(--amber-hot);letter-spacing:.16em;padding:5px 18px;border:1px solid var(--line-strong);background:rgba(32,20,8,.6);clip-path:var(--cut-sm)}
 #tabs,#sectors{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
 .screen #tabs button{min-width:0;padding:9px 18px;font-size:13px;background:rgba(14,22,32,.76);border-color:var(--line);box-shadow:none}
-.screen #tabs button.on{background:linear-gradient(125deg,#ff9e2c,#c4440e);border-color:#ffca7a;color:#fff}
+.screen #tabs button.on{background:linear-gradient(125deg,#1cc3f5,#0e58a8);border-color:#96f3ff;color:#fff}
 #cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;width:min(960px,100%)}
 .card{
   background:var(--glass);border:1px solid var(--line);padding:12px 14px;text-align:left;
@@ -617,7 +617,7 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
 
 /* ===== CAMPAIGN MAP ===== */
 .screen #sectors button{min-width:44px;padding:8px 0;font-size:13px;background:rgba(14,22,32,.78);border-color:var(--line);box-shadow:none}
-.screen #sectors button.on{background:linear-gradient(125deg,#ff9e2c,#c4440e);border-color:#ffca7a}
+.screen #sectors button.on{background:linear-gradient(125deg,#1cc3f5,#0e58a8);border-color:#96f3ff}
 .secName{font-family:var(--disp);font-size:21px;font-weight:700;letter-spacing:.26em;color:var(--cyan)}
 #grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;width:min(640px,100%)}
 #grid button{
@@ -626,7 +626,7 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
 }
 #grid button small{font-family:var(--body);font-size:11px;letter-spacing:.16em;margin-top:6px;color:var(--muted)}
 #grid button.done{border-color:var(--emerald)}#grid button.done small{color:var(--emerald)}
-#grid button.now{background:linear-gradient(145deg,#ffaa36,#b8330e);border-color:#ffd08a;animation:pulseGlow 1.6s infinite}
+#grid button.now{background:linear-gradient(145deg,#1fd4ff,#0c5ea8);border-color:#96f3ff;animation:pulseGlow 1.6s infinite}
 #grid button.now small{color:#fff}
 #grid button.boss{background:linear-gradient(155deg,#9a2020,#320709);border-color:#ff6858}#grid button.boss small{color:#ffb4a8}
 
@@ -644,7 +644,7 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
 .screen .box button{min-width:0;padding:10px;font-size:13px}
 .modes{display:flex;gap:8px}
 .screen .modes button{flex:1;background:rgba(14,22,32,.78);border-color:var(--line);box-shadow:none}
-.screen .modes button.on{background:linear-gradient(125deg,#ff9e2c,#c4440e);border-color:#ffca7a}
+.screen .modes button.on{background:linear-gradient(125deg,#1cc3f5,#0e58a8);border-color:#96f3ff}
 
 #editor{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:31;width:min(370px,94vw);display:none;flex-direction:column;gap:6px;padding:10px 14px;background:var(--glass-solid);border:1px solid var(--line);clip-path:var(--cut-sm);font-size:13px}
 #editor.on{display:flex}#editor.low{top:auto;bottom:10px}#editor .row span{width:96px}#editor .btns{display:flex;gap:8px}#editor button{flex:1;padding:8px;min-width:0;font-size:13px}
@@ -723,7 +723,7 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
     <div id="ldTrack"><i id="ldBar"></i></div>
   </div>
   <div id="ldTip">TIP: Sprint + Crouch (C) triggers a fast Tactical Slide!</div>
-  <span id="ldVer">IRON SIEGE 100 · BUILD 33</span>
+  <span id="ldVer">IRON SIEGE 100 · BUILD 34</span>
 </div>
 <canvas id="game"></canvas>
 <div id="vig"></div><canvas id="gore" width="640" height="360"></canvas><div id="flash"></div><div id="scope"></div><div id="hurt"></div>
@@ -970,13 +970,13 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
   <button id="bRotateSkip">Continue vertical</button>
 </div>
 
-<script src="firebase-config.js?v=33"></script>
-<script src="game.js?v=33"></script>
-<script src="social.js?v=33"></script>
+<script src="firebase-config.js?v=34"></script>
+<script src="game.js?v=34"></script>
+<script src="social.js?v=34"></script>
 <script>
 (function(){
   if('serviceWorker' in navigator){
-    window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=32').catch(()=>{}));
+    window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=34').catch(()=>{}));
   }
   let deferredPrompt=null;
   const btn=document.getElementById('bInstallApp');
