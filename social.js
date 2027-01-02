@@ -85,6 +85,7 @@
 
   /* ---- Account & Profile UI ---- */
   function renderAccount(){
+    renderCareer();
     const btn=$('bAccount'),txtEl=$('accTag'),avEl=$('accAvatar');
     if(btn&&txtEl){
       if(fb.user){
@@ -928,6 +929,14 @@
     }
   },2500);
 
+  function renderCareer(){
+    const c=save.career||{};
+    if($('stKills'))$('stKills').textContent=String(c.kills||0);
+    if($('stHeads'))$('stHeads').textContent=String(c.heads||0);
+    if($('stWins'))$('stWins').textContent=String(c.wins||0);
+    if($('stBest'))$('stBest').textContent=String(c.best||0)+'X';
+  }
+  window.renderCareer=renderCareer;
   renderAccount();
   initFirebase();
   checkInviteLink();
