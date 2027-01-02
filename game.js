@@ -1554,51 +1554,84 @@ function buildSmoothOp(o,includeGun=false){
   if(includeGun)attachLobbyGun(root,save.weapon);
   return root;
 }
-/* ---------- real rigged 3D Soldier.glb loader (official Three.js r128 MIT Mixamo model) ---------- */
+/* ---------- real rigged 3D Soldier.glb + Xbot.glb loaders (official Three.js r128 MIT models) ---------- */
+const GLB_MODELS={soldier:null,xbot:null};
 let soldierGltf=null;
-function loadDefaultSoldier(){
+function loadGlbModel(key,url,rotY){
   if(!THREE.GLTFLoader||!THREE.SkeletonUtils)return;
-  new THREE.GLTFLoader().load('./models/Soldier.glb?v=38',gltf=>{
-    // Normalize scale (~1.84m tall) & rotate inner mesh so +Z is forward toward lobby camera
+  new THREE.GLTFLoader().load(url,gltf=>{
     const root=gltf.scene;root.updateMatrixWorld(true);
-    const box=new THREE.Box3().setFromObject(root),sz=box.getSize(new THREE.Vector3());
-    const sc=1.84/Math.max(.1,sz.y);
-    gltf._normScale=sc;gltf._yOff=-box.min.y*sc;
-    soldierGltf=gltf;
+    // Use actual SkinnedMesh geometry bounds (avoids unscaled cm bone nodes like Xbot's mixamorig hierarchy shrinking model to 1.8cm!)
+    let minY=Infinity,maxY=-Infinity;
+    root.traverse(q=>{
+      if(!q.isMesh||!q.geometry)return;
+      if(!q.geometry.boundingBox)q.geometry.computeBoundingBox();
+      const bb=q.geometry.boundingBox;
+      if(bb){minY=Math.min(minY,bb.min.y);maxY=Math.max(maxY,bb.max.y)}
+    });
+    const rawH=isFinite(maxY-minY)&&maxY-minY>.1?maxY-minY:1.8;
+    const sc=1.84/rawH;
+    // Wait: Soldier.glb uses 0.01 armature scaling on vertices/nodes, verify with world Box3 only if geometry is tiny/huge
+    const wBox=new THREE.Box3().setFromObject(root),wH=wBox.getSize(new THREE.Vector3()).y;
+    if(key==='soldier'&&wH>.5&&wH<5){gltf._normScale=1.84/wH;gltf._yOff=-wBox.min.y*(1.84/wH)}
+    else{gltf._normScale=sc;gltf._yOff=-minY*sc}
+    gltf._rotY=rotY;
+    GLB_MODELS[key]=gltf;
+    if(key==='soldier')soldierGltf=gltf;
+    PORTRAITS=null;
     if(state==='menu')makeHero();
+    if($('shop')&&$('shop').classList.contains('on')&&shopTab==='COSMETICS')buildShop();
   },undefined,()=>{});
 }
-function cloneRealSoldier(tintHex=0xffffff,holo=false,clipName='Idle'){
-  if(!soldierGltf||!THREE.SkeletonUtils)return null;
-  const inner=THREE.SkeletonUtils.clone(soldierGltf.scene);
-  const sc=soldierGltf._normScale||1;
-  inner.scale.setScalar(sc);inner.position.y=soldierGltf._yOff||0;inner.rotation.y=Math.PI;
+function loadDefaultSoldier(){
+  loadGlbModel('soldier','./models/Soldier.glb?v=39',Math.PI);
+  loadGlbModel('xbot','./models/Xbot.glb?v=39',0);
+}
+function cloneRealModel(modelKey,opts={}){
+  const gltf=GLB_MODELS[modelKey]||GLB_MODELS.soldier||GLB_MODELS.xbot;
+  if(!gltf||!THREE.SkeletonUtils)return null;
+  const {tint=0xffffff,emissive=0x000000,emiAmt=0,holo=false,clipName='Idle',metal=.28,rough=.42,sx=1,sy=1,sz=1}=opts;
+  const inner=THREE.SkeletonUtils.clone(gltf.scene);
+  const sc=gltf._normScale||1;
+  inner.scale.set(sc*sx,sc*sy,sc*sz);inner.position.y=(gltf._yOff||0)*sy;inner.rotation.y=gltf._rotY||0;
   const wrap=new THREE.Group();wrap.add(inner);
-  const tc=new THREE.Color(tintHex);
+  const tc=new THREE.Color(tint),ec=new THREE.Color(emissive);
   inner.traverse(q=>{
     if(!q.isMesh)return;
-    q.castShadow=!holo;q.receiveShadow=true;q.userData.sharedGeo=true;
+    q.castShadow=!holo;q.receiveShadow=true;q.frustumCulled=false;q.userData.sharedGeo=true;
     if(q.material){
       const cm=q.material.clone();
-      cm.color.copy(cm.color).lerp(tc,holo?.55:.42);
-      if(holo){cm.transparent=true;cm.opacity=.46;if(cm.emissive){cm.emissive.set(0x165a78);cm.emissiveIntensity=.5}}
-      else{cm.roughness=Math.min(.55,cm.roughness||.45);cm.metalness=Math.max(.2,cm.metalness||.25)}
+      const isJoint=/joint/i.test(cm.name||'');
+      if(isJoint)cm.color.copy(new THREE.Color(0x141c28)).lerp(tc,.22);
+      else cm.color.copy(cm.color).lerp(tc,holo?.65:.78);
+      if(holo){cm.transparent=true;cm.opacity=.46;if(cm.emissive){cm.emissive.set(0x165a78);cm.emissiveIntensity=.52}}
+      else{
+        cm.roughness=clamp(isJoint?.32:rough,.12,.85);cm.metalness=clamp(isJoint?.75:metal,.08,.94);
+        if(cm.emissive&&emiAmt>0){cm.emissive.copy(ec);cm.emissiveIntensity=isJoint?emiAmt*.9:emiAmt*.42}
+      }
       q.material=cm;q.userData.tintMat=true;q.userData.holoMat=holo;
     }
   });
   const mixer=new THREE.AnimationMixer(inner);
   const actions={};
-  for(const clip of (soldierGltf.animations||[])){
-    actions[clip.name]=mixer.clipAction(clip);
+  for(const clip of (gltf.animations||[])){
+    const k=clip.name.toLowerCase();
+    actions[k]=mixer.clipAction(clip);
+    actions[clip.name]=actions[k];
   }
-  const start=actions[clipName]||actions.Idle||Object.values(actions)[0];
+  const want=String(clipName||'idle').toLowerCase();
+  const start=actions[want]||actions.idle||Object.values(actions)[0];
   if(start)start.play();
   wrap.userData={isGlb:true,mixer,actions,active:start,legs:[],knees:[],arms:new THREE.Object3D(),head:new THREE.Object3D(),body:new THREE.Object3D()};
   return wrap;
 }
+function cloneRealSoldier(tintHex=0xffffff,holo=false,clipName='Idle'){
+  return cloneRealModel('soldier',{tint:tintHex,holo,clipName});
+}
 function setGlbAnim(obj,name,dt){
   const u=obj&&obj.userData;if(!u||!u.isGlb||!u.mixer)return;
-  const next=u.actions[name]||u.actions.Idle;
+  const want=String(name||'idle').toLowerCase();
+  const next=u.actions[want]||u.actions.idle;
   if(next&&next!==u.active){
     if(u.active)u.active.fadeOut(.18);
     next.reset().fadeIn(.18).play();
@@ -1608,49 +1641,72 @@ function setGlbAnim(obj,name,dt){
 }
 loadDefaultSoldier();
 
+const SOLDIER_VARIANTS=[
+  {tint:0x607a94,emi:0x102840,emiAmt:.18,sx:1,sy:1,sz:1},
+  {tint:0x6b7c54,emi:0x1e2c14,emiAmt:.12,sx:1.03,sy:1,sz:1.03},
+  {tint:0x7a5c48,emi:0x321c10,emiAmt:.14,sx:.97,sy:1.02,sz:.97},
+  {tint:0x4e5276,emi:0x222048,emiAmt:.22,sx:1,sy:1.01,sz:1},
+];
 function humanoid(mat,type){
-  const eTints={soldier:0x7c90a8,rusher:0xd43830,heavy:0xd89a2c,sniper:0x58a8c4};
-  const real=cloneRealSoldier(eTints[type]||0x8899aa,false,'Idle');
-  if(real)return real;
+  if(type==='rusher'){
+    const r=cloneRealModel('xbot',{tint:0xe02838,emissive:0xff2820,emiAmt:.38,metal:.68,rough:.26,sx:.96,sy:1.0,sz:.96});
+    if(r)return r;
+  }else if(type==='heavy'){
+    const h=cloneRealModel('soldier',{tint:0xd89624,emissive:0xff9010,emiAmt:.24,metal:.62,rough:.3,sx:1.2,sy:1.08,sz:1.2});
+    if(h)return h;
+  }else if(type==='sniper'){
+    const sn=cloneRealModel('xbot',{tint:0x38d8ff,emissive:0x16a8e8,emiAmt:.35,metal:.58,rough:.28,sx:.9,sy:1.07,sz:.9});
+    if(sn)return sn;
+  }else{
+    const v=SOLDIER_VARIANTS[Math.random()*SOLDIER_VARIANTS.length|0];
+    const s=cloneRealModel('soldier',{tint:v.tint,emissive:v.emi,emiAmt:v.emiAmt,metal:.44,rough:.38,sx:v.sx,sy:v.sy,sz:v.sz});
+    if(s)return s;
+  }
   if(type==='rogue'){const root=buildRogueHero(),n=k=>root.getObjectByName(k);root.userData={legs:[n('leg0'),n('leg1')],knees:[n('knee0'),n('knee1')],arms:n('arms'),head:n('head'),body:n('body')};return root}
   const root=(templates[type]||(templates[type]=buildHumanoid(mat,type))).clone();const n=k=>root.getObjectByName(k);
   const F=FACES[Math.random()*FACES.length|0];root.traverse(o=>{if(o.material===M.face)o.material=F.face;else if(o.material===M.skin)o.material=F.plain});
   root.userData={legs:[n('leg0'),n('leg1')],knees:[n('knee0'),n('knee1')],arms:n('arms'),head:n('head'),body:n('body')};return root;
 }
-/* ---------- player characters (8 smooth skins, auto-unlocked!) ---------- */
+/* ---------- 12 real 3D COSMETIC skins (Soldier.glb + Xbot.glb figures, all unlocked!) ---------- */
 const OPS=[
- {name:'VANGUARD',price:0,type:'soldier',cols:['#45563c','#2b3626','#1c2319','#d49e3a'],smooth:{a:'#4a5e44',b:'#222c20',acc:'#ff9e2c',trim:0x1b221a,metal:.5,rough:.28,style:'satin',vis:0xffb84d},glove:0x1d231d,face:0,perk:'Balanced smooth armor specialist.'},
- {name:'DUNE GHOST',price:0,type:'sniper',cols:['#d6c4a0','#b29a72','#6f5c3e','#ff9e2c'],smooth:{a:'#e0cfb0',b:'#9c8560',acc:'#ff9e2c',trim:0x2a241d,metal:.4,rough:.26,style:'hex',vis:0xffbe5c},glove:0x362c22,face:1,perk:'Runs 12% faster.',speed:1.12},
- {name:'VALKYRIE',price:0,type:'soldier',cols:['#f2f5f8','#d2dae2','#8f9aa1','#e03a3e'],smooth:{a:'#f4f7fa',b:'#cfd7e0',acc:'#e03a3e',trim:0x262c34,metal:.45,rough:.2,style:'satin',vis:0x38e2ff},glove:0x22272f,face:2,perk:'Health refills sooner and faster.',regen:true},
- {name:'COBALT',price:0,type:'soldier',cols:['#4c82c4','#294f82','#162946','#38e2ff'],smooth:{a:'#487ec2',b:'#1b3154',acc:'#38e2ff',trim:0x151e2c,metal:.72,rough:.22,style:'carbon',vis:0x38e2ff},glove:0x141d2a,face:3,perk:'Reloads 20% faster.',reload:.8},
- {name:'TITAN GOLD',price:0,type:'heavy',cols:['#464a52','#262a30','#16181c','#f5c242'],smooth:{a:'#3a404a',b:'#1a1e24',acc:'#f5c242',trim:0x22252b,metal:.88,rough:.2,style:'hex',vis:0xffc84a},glove:0x1a1d22,face:1,perk:'+50 health and 50 armor at the start.',hp:50,armor:50},
- {name:'SHADOW',price:0,type:'rusher',cols:['#1e1b2c','#12101c','#0a0810','#c84dff'],smooth:{a:'#2a2240',b:'#120e1e',acc:'#e04dff',trim:0x100c18,metal:.62,rough:.22,style:'carbon',vis:0xff4df0},glove:0x100c18,face:0,perk:'Enemies aim much worse at you.',stealth:1.45},
- {name:'SOVEREIGN',price:0,type:'soldier',cols:['#b82436','#5e101c','#26090d','#f7cf62'],smooth:{a:'#c42838',b:'#4f0f1a',acc:'#f7cf62',trim:0x1d1416,metal:.85,rough:.18,style:'satin',vis:0xffd866},glove:0x1d1416,face:2,perk:'+25% credits and 1 extra grenade.',cash:1.25,frag:1},
- {name:'VIPER',price:0,type:'rogue',cols:['#3b4a56','#191e23','#4a3326','#c89e7e'],smooth:{a:'#31404c',b:'#14191e',acc:'#38e2ff',trim:0x15191e,metal:.62,rough:.26,style:'carbon',vis:0x38e2ff},glove:0x1b2024,face:0,perk:'Cyber-sleeve tactical specialist. +10% speed & +15% credits.',speed:1.1,cash:1.15},
- {name:'DIRECTOR',price:0,type:'suit',cols:['#181b20','#2d323a','#f2f4f7','#d4d8de'],smooth:{a:'#16181d',b:'#2e343d',acc:'#f2f4f7',trim:0x0d0f12,metal:.35,rough:.42,style:'satin',vis:0xd4d8de},skin:0xd8aa88,glove:0xd8aa88,face:0,perk:'Executive mastermind. +30% credits & sharp tactical poise.',cash:1.3},
- {name:'CIPHER',price:0,type:'hood',cols:['#1b1e23','#121418','#2da8ff','#9e1f24'],smooth:{a:'#1b1e23',b:'#121418',acc:'#2da8ff',trim:0x0d0f12,metal:.45,rough:.5,style:'carbon',vis:0x2da8ff},skin:0xc69674,glove:0x121418,face:0,perk:'Stealth cyber-hacker. Enemies miss more & +12% speed.',stealth:1.4,speed:1.12},
- {name:'CAPTAIN 7',price:0,type:'striker',cols:['#ffd21a','#f26f16','#f5f7fa','#d9262e'],smooth:{a:'#ffd21a',b:'#f26f16',acc:'#f5f7fa',trim:0xf26f16,metal:.2,rough:.45,style:'satin',vis:0xffd21a},skin:0xc48b63,glove:0xc48b63,face:1,perk:'Clutch finisher. +18% faster reload & +10% speed.',reload:.82,speed:1.1},
- {name:'FROSTBLADE',price:0,type:'frost',cols:['#f0f4fa','#1b2230','#4298ff','#e8c05a'],smooth:{a:'#f0f4fa',b:'#1b2230',acc:'#4298ff',trim:0x1b2230,metal:.55,rough:.26,style:'satin',vis:0x4298ff},skin:0xf2d6c4,glove:0x1b2230,face:0,perk:'Royal ice knight. +14% speed & faster health regen.',speed:1.14,regen:true},
- {name:'RUNELORD',price:0,type:'dwarf',cols:['#4c5856','#45523f','#e6be54','#4eff7a'],smooth:{a:'#4c5856',b:'#45523f',acc:'#4eff7a',trim:0x4c5856,metal:.72,rough:.32,style:'hex',vis:0x4eff7a},skin:0xc87464,glove:0x4c5856,face:2,perk:'Armored dwarf warlord. +75 health & +50 armor!',hp:75,armor:50},
+ {name:'ARCTIC VANGUARD',price:0,type:'soldier',glb:'soldier',tint:0xeef6ff,emi:0x38e2ff,emiAmt:.22,metal:.42,rough:.26,sx:1,sy:1,sz:1,smooth:{a:'#eaf3fc',b:'#9cb2c8',acc:'#38e2ff',trim:0x1b2430,metal:.5,rough:.26,style:'satin',vis:0x38e2ff},glove:0x222c38,face:0,perk:'Balanced arctic armored trooper.'},
+ {name:'DESERT NOMAD',price:0,type:'sniper',glb:'soldier',tint:0xdcc08c,emi:0xc47e28,emiAmt:.15,metal:.34,rough:.38,sx:.98,sy:1.02,sz:.98,smooth:{a:'#e0cfb0',b:'#9c8560',acc:'#ff9e2c',trim:0x2a241d,metal:.4,rough:.26,style:'hex',vis:0xffbe5c},glove:0x362c22,face:1,perk:'Runs 12% faster.',speed:1.12},
+ {name:'CYBER VALKYRIE',price:0,type:'soldier',glb:'xbot',tint:0xeef6ff,emi:0x38e2ff,emiAmt:.38,metal:.74,rough:.2,sx:.92,sy:1.03,sz:.92,smooth:{a:'#f4f7fa',b:'#cfd7e0',acc:'#38e2ff',trim:0x262c34,metal:.65,rough:.2,style:'satin',vis:0x38e2ff},glove:0x22272f,face:2,perk:'Sleek cyber frame. Health refills faster.',regen:true},
+ {name:'COBALT STRIKER',price:0,type:'soldier',glb:'soldier',tint:0x2878ff,emi:0x1ec8ff,emiAmt:.32,metal:.66,rough:.24,sx:1.02,sy:1,sz:1.02,smooth:{a:'#487ec2',b:'#1b3154',acc:'#38e2ff',trim:0x151e2c,metal:.72,rough:.22,style:'carbon',vis:0x38e2ff},glove:0x141d2a,face:3,perk:'Reloads 20% faster.',reload:.8},
+ {name:'TITAN GOLD',price:0,type:'heavy',glb:'soldier',tint:0xf2bc38,emi:0xd48a10,emiAmt:.28,metal:.86,rough:.22,sx:1.14,sy:1.04,sz:1.14,smooth:{a:'#3a404a',b:'#1a1e24',acc:'#f5c242',trim:0x22252b,metal:.88,rough:.2,style:'hex',vis:0xffc84a},glove:0x1a1d22,face:1,perk:'Heavy armor. +50 health & +50 armor.',hp:50,armor:50},
+ {name:'SHADOW PHANTOM',price:0,type:'rusher',glb:'xbot',tint:0x261a44,emi:0x9c38ff,emiAmt:.48,metal:.72,rough:.22,sx:.94,sy:1.02,sz:.94,smooth:{a:'#2a2240',b:'#120e1e',acc:'#e04dff',trim:0x100c18,metal:.62,rough:.22,style:'carbon',vis:0xff4df0},glove:0x100c18,face:0,perk:'Stealth cyber bot. Enemies aim worse.',stealth:1.45},
+ {name:'CRIMSON REAPER',price:0,type:'soldier',glb:'soldier',tint:0xd82634,emi:0xff3028,emiAmt:.32,metal:.58,rough:.26,sx:1.04,sy:1.01,sz:1.04,smooth:{a:'#c42838',b:'#4f0f1a',acc:'#ff4d42',trim:0x1d1416,metal:.85,rough:.18,style:'satin',vis:0xff5040},glove:0x1d1416,face:2,perk:'+25% credits and 1 extra grenade.',cash:1.25,frag:1},
+ {name:'VENOM VIPER',price:0,type:'soldier',glb:'xbot',tint:0x1cc86e,emi:0x32ff8a,emiAmt:.4,metal:.68,rough:.24,sx:.95,sy:1,sz:.95,smooth:{a:'#184830',b:'#0c2216',acc:'#40e38c',trim:0x102018,metal:.62,rough:.26,style:'carbon',vis:0x40e38c},glove:0x102018,face:0,perk:'Toxic android. +10% speed & +15% credits.',speed:1.1,cash:1.15},
+ {name:'SOLAR APEX',price:0,type:'soldier',glb:'soldier',tint:0xff7c24,emi:0xff9a24,emiAmt:.3,metal:.64,rough:.24,sx:1.03,sy:1.02,sz:1.03,smooth:{a:'#ff7c24',b:'#5e280c',acc:'#ffd27a',trim:0x221610,metal:.6,rough:.24,style:'hex',vis:0xffbe5c},glove:0x221610,face:0,perk:'High-energy armor. +10% speed & reload.',speed:1.1,reload:.9},
+ {name:'NEON CYBER',price:0,type:'soldier',glb:'xbot',tint:0xff38c8,emi:0x38e2ff,emiAmt:.52,metal:.78,rough:.18,sx:.94,sy:1.04,sz:.94,smooth:{a:'#ff38c8',b:'#1a1236',acc:'#38e2ff',trim:0x140e24,metal:.75,rough:.18,style:'carbon',vis:0x38e2ff},glove:0x140e24,face:0,perk:'Cyberpunk assassin. +14% speed.',speed:1.14},
+ {name:'STEALTH RECON',price:0,type:'soldier',glb:'soldier',tint:0x3c523c,emi:0x60a860,emiAmt:.14,metal:.36,rough:.42,sx:.97,sy:1,sz:.97,smooth:{a:'#3e523c',b:'#1b241a',acc:'#8ef08e',trim:0x141a14,metal:.4,rough:.42,style:'satin',vis:0x8ef08e},glove:0x141a14,face:1,perk:'Tactical recon. Enemies miss more.',stealth:1.35},
+ {name:'OMEGA CHROME',price:0,type:'heavy',glb:'xbot',tint:0xdbe6f2,emi:0x29c9ff,emiAmt:.45,metal:.92,rough:.14,sx:1.1,sy:1.06,sz:1.1,smooth:{a:'#dbe6f2',b:'#506276',acc:'#38e2ff',trim:0x1a222c,metal:.92,rough:.14,style:'hex',vis:0x38e2ff},glove:0x1a222c,face:2,perk:'Chrome heavy bot. +60 health & +40 armor!',hp:60,armor:40},
 ];
 const owned_op=i=>save.all||save.ops.includes(i);
 const myOp=()=>OPS[owned_op(save.op)?save.op:0];
 save.ops=save.ops||[0];save.op=save.op||0;
-if(!save.smoothPack){save.smoothPack=1;for(let i=0;i<OPS.length;i++)if(!save.ops.includes(i))save.ops.push(i);for(let i=0;i<SKINS.length;i++)if(!save.skins.includes(i))save.skins.push(i);if(save.op===0)save.op=7;save.skin=6;persist()}
-if(!save.legendPack){save.legendPack=1;for(let i=0;i<OPS.length;i++)if(!save.ops.includes(i))save.ops.push(i);save.op=9;persist()}
+if(!save.cosmeticPack){save.cosmeticPack=1;save.ops=[];for(let i=0;i<OPS.length;i++)save.ops.push(i);for(let i=0;i<SKINS.length;i++)if(!save.skins.includes(i))save.skins.push(i);if(save.op>=OPS.length)save.op=3;persist()}
 const opCloth=OPS.map(o=>smoothArmorMats(o).main);
 const mySleeve=std({roughness:.28,metalness:.55,envMapIntensity:.75}),myGlove=std({roughness:.35,metalness:.35});
 guns.forEach(g=>g.children.filter(c=>c.userData.arm).forEach(a=>a.traverse(o=>{if(o.material===M.sleeve)o.material=mySleeve;else if(o.material===M.glove)o.material=myGlove})));
-function applyOp(){const i=OPS.indexOf(myOp()),o=OPS[i],c=o.type==='rogue'?ROGUE_MAT.slv:opCloth[i];mySleeve.map=c.map;mySleeve.normalMap=c.normalMap;mySleeve.roughness=o.type==='rogue'?.28:.24;mySleeve.metalness=o.type==='rogue'?.58:.55;mySleeve.needsUpdate=true;myGlove.color.set(o.glove)}
+function applyOp(){const i=OPS.indexOf(myOp()),o=OPS[i],c=opCloth[i];mySleeve.map=c.map;mySleeve.normalMap=c.normalMap;mySleeve.roughness=.24;mySleeve.metalness=.55;mySleeve.needsUpdate=true;myGlove.color.set(o.glove)}
 applyOp();
 let PORTRAITS=null;
-function renderPortraits(){ // real 3D model portraits for EVERY operator (100% matches lobby!)
-  const rd=new THREE.WebGLRenderer({antialias:true,alpha:true});rd.setSize(300,400,false);rd.outputEncoding=THREE.sRGBEncoding;
-  const out=OPS.map((o,i)=>{const sc=new THREE.Scene(),body=buildSmoothOp(o,true),F=FACES[o.face],geos=[];
-    body.traverse(q=>{if(q.isMesh){if(!q.userData.sharedGeo)geos.push(q.geometry);if(q.material===M.face)q.material=F.face;else if(q.material===M.skin)q.material=F.plain}});
-    body.rotation.y=-.35;sc.add(body,new THREE.HemisphereLight(0xeef6ff,0x3a404c,1.3));
-    const key=new THREE.DirectionalLight(0xfff4e6,1.65);key.position.set(2.5,3,3.5);const rim=new THREE.DirectionalLight(0x38e2ff,1.25);rim.position.set(-3,2.2,-2);sc.add(key,rim);
-    const cam=new THREE.PerspectiveCamera(31,.75,.1,20);cam.position.set(0,1.2,4.0);cam.lookAt(0,1.0,0);rd.render(sc,cam);const url=rd.domElement.toDataURL();geos.forEach(g=>g.dispose());return url});
+function renderPortraits(){ // real 3D Soldier.glb / Xbot.glb portraits for EVERY cosmetic!
+  const rd=new THREE.WebGLRenderer({antialias:true,alpha:true});rd.setSize(280,360,false);rd.outputEncoding=THREE.sRGBEncoding;
+  const out=OPS.map(o=>{
+    const sc=new THREE.Scene(),geos=[],mats=[];
+    let body=cloneRealModel(o.glb||'soldier',{tint:o.tint||0xffffff,emissive:o.emi||0,emiAmt:o.emiAmt||0,metal:o.metal||.45,rough:o.rough||.32,sx:o.sx||1,sy:o.sy||1,sz:o.sz||1});
+    if(!body){body=buildSmoothOp(o,true);const F=FACES[o.face];body.traverse(q=>{if(q.isMesh){if(!q.userData.sharedGeo)geos.push(q.geometry);if(q.material===M.face)q.material=F.face;else if(q.material===M.skin)q.material=F.plain}})}
+    else{body.traverse(q=>{if(q.isMesh&&q.userData.tintMat)mats.push(q.material)});if(body.userData.mixer)body.userData.mixer.update(.1)}
+    body.rotation.y=-.32;sc.add(body,new THREE.HemisphereLight(0xeef6ff,0x2a3648,1.35));
+    const key=new THREE.DirectionalLight(0xfff4e6,1.65);key.position.set(2.5,3.2,3.8);
+    const rim=new THREE.DirectionalLight(0x38e2ff,1.45);rim.position.set(-3,2.2,-2.2);sc.add(key,rim);
+    const cam=new THREE.PerspectiveCamera(31,.78,.1,20);cam.position.set(0,1.02,4.1);cam.lookAt(0,.96,0);
+    rd.render(sc,cam);const url=rd.domElement.toDataURL();
+    if(body.userData&&body.userData.mixer)body.userData.mixer.stopAllAction();
+    geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());return url;
+  });
   rd.dispose();rd.forceContextLoss();return out;
 }
 function droneModel(){const root=new THREE.Group(),rot=[];mesh(G.sph,M.drone,.36,.2,.42,0,0,0,root);mesh(G.sph,EYE,.09,.09,.06,0,-.02,.42,root,false);
@@ -2294,7 +2350,7 @@ function syncLobbySquad(force=false){
     const ped=squadPedestals[idx];if(!ped)return;
     const o=OPS[f.op]||OPS[0],F=FACES[o.face];
     const tintCol=new THREE.Color(o.smooth&&o.smooth.acc||0x38e2ff).getHex();
-    let m=cloneRealSoldier(f.status==='OFFLINE'?0x38e2ff:tintCol,f.status==='OFFLINE','Idle');
+    let m=cloneRealModel(o.glb||'soldier',{tint:f.status==='OFFLINE'?0x38e2ff:(o.tint||0x38e2ff),emissive:f.status==='OFFLINE'?0x165a78:(o.emi||0),emiAmt:f.status==='OFFLINE'?.4:(o.emiAmt||0),holo:f.status==='OFFLINE',metal:o.metal||.45,rough:o.rough||.32,sx:o.sx||1,sy:o.sy||1,sz:o.sz||1});
     if(!m){
       m=buildSmoothOp(o,true);
       m.traverse(q=>{if(q.material===M.face)q.material=F.face;else if(q.material===M.skin)q.material=F.plain});
@@ -2316,8 +2372,7 @@ window.syncLobbySquad=syncLobbySquad;
 function removeHero(){plinth.visible=false;lobbyStage.visible=false;clearSquadChars();if(!hero)return;if(hero.userData&&hero.userData.mixer)hero.userData.mixer.stopAllAction();hero.traverse(q=>{if(q.isMesh){if(!q.userData.sharedGeo)q.geometry.dispose();if((q.userData.tintMat||q.userData.holoMat)&&q.material)q.material.dispose()}});scene.remove(hero);hero=null}
 function makeHero(){removeHero();const o=myOp(),F=FACES[o.face];
   if(window.customHeroObj){hero=window.customHeroObj.clone();hero.position.set(0,.14,26);scene.add(hero);plinth.visible=true;lobbyStage.visible=true;renderer.shadowMap.needsUpdate=true;syncLobbySquad(true);return}
-  const realTint=o.smooth&&o.smooth.a||'#38e2ff';
-  const realHero=cloneRealSoldier(new THREE.Color(realTint).getHex(),false,'Idle');
+  const realHero=cloneRealModel(o.glb||'soldier',{tint:o.tint||0xffffff,emissive:o.emi||0,emiAmt:o.emiAmt||0,metal:o.metal||.45,rough:o.rough||.32,sx:o.sx||1,sy:o.sy||1,sz:o.sz||1});
   if(realHero){hero=realHero;hero.position.set(0,.14,26);scene.add(hero);plinth.visible=true;lobbyStage.visible=true;renderer.shadowMap.needsUpdate=true;syncLobbySquad(true);return}
   hero=buildSmoothOp(o,true);
   hero.traverse(q=>{if(q.material===M.face)q.material=F.face;else if(q.material===M.skin)q.material=F.plain});hero.position.set(0,.14,26);scene.add(hero);plinth.visible=true;lobbyStage.visible=true;renderer.shadowMap.needsUpdate=true;syncLobbySquad(true)}
@@ -2450,7 +2505,7 @@ const tEnd=e=>{for(const t of e.changedTouches){
 pad.addEventListener('touchend',tEnd);pad.addEventListener('touchcancel',tEnd);
 
 const UPS=[['dmg','HIGH-VELOCITY ROUNDS','+12% damage per rank.',5,700],['hp','BODY ARMOR VEST','+20 maximum health per rank.',5,600],['reload','QUICK HANDS','10% faster reload per rank.',4,500]];
-let shopFrom='menu',shopTab='CHARACTERS';
+let shopFrom='menu',shopTab='COSMETICS';
 function openShop(from){shopFrom=from;buildShop();show('shop')}
 for(const b of document.querySelectorAll('#tabs button'))b.onclick=()=>{shopTab=b.dataset.t;buildShop()};
 function buildShop(){
@@ -2461,7 +2516,7 @@ function buildShop(){
   const stat=(n,v)=>`<div class="stat">${n}<i style="--v:${clamp(v*100,6,100)}%"></i></div>`;
   const section=t=>cur=t;
   PORTRAITS=PORTRAITS||renderPortraits();
-  section('CHARACTERS');
+  section('COSMETICS');
   OPS.forEach((o,i)=>{const have=owned_op(i),eq=myOp()===o,pick=()=>{save.op=i;applyOp();if(state==='menu')makeHero()};
     card(`<img class="portrait" src="${PORTRAITS[i]}" alt="${o.name}"><h3>${o.name}</h3><p>${o.perk}</p>`,eq?'SELECTED':have?'SELECT':'BUY · '+o.price,have?!eq:save.cash>=o.price,have?pick:buy(o.price,()=>{save.ops.push(i);pick()}),eq)});
   section('GUNS');
