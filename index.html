@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="manifest.json?v=28">
+<link rel="manifest" href="manifest.json?v=29">
 <link rel="apple-touch-icon" href="icon-192.png?v=24">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -251,7 +251,7 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
   content:"SYS // ONLINE";position:absolute;top:6px;right:14px;font-family:var(--disp);font-size:8.5px;
   letter-spacing:.22em;color:rgba(56,226,255,.68);pointer-events:none;
 }
-#menu .logo{width:100%;max-height:19vh;object-fit:contain;mix-blend-mode:screen;margin-top:4px;filter:drop-shadow(0 0 24px rgba(255,140,30,.34))}
+#menu .logo{width:100%;max-height:19vh;object-fit:contain;mix-blend-mode:screen;margin-top:4px;filter:drop-shadow(0 0 20px rgba(56,226,255,.32))}
 #loadScreen{
   position:fixed;inset:0;z-index:9500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
   padding:28px;background:#05070b radial-gradient(ellipse at 50% 42%,rgba(28,46,66,.52),rgba(4,6,10,.96) 72%);
@@ -707,13 +707,13 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
 </head>
 <body>
 <div id="loadScreen" role="status" aria-label="Loading Iron Siege 100">
-  <img id="ldLogo" src="logo.jpg?v=27" alt="Iron Siege 100">
+  <img id="ldLogo" src="logo.jpg?v=29" alt="Iron Siege 100">
   <div id="ldWrap">
     <div id="ldMeta"><span id="ldStage">INITIALIZING ENGINE…</span><span id="ldPct">12%</span></div>
     <div id="ldTrack"><i id="ldBar"></i></div>
   </div>
   <div id="ldTip">TIP: Sprint + Crouch (C) triggers a fast Tactical Slide!</div>
-  <span id="ldVer">IRON SIEGE 100 · BUILD 27</span>
+  <span id="ldVer">IRON SIEGE 100 · BUILD 29</span>
 </div>
 <canvas id="game"></canvas>
 <div id="vig"></div><canvas id="gore" width="640" height="360"></canvas><div id="flash"></div><div id="scope"></div><div id="hurt"></div>
@@ -743,7 +743,7 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
 
 <div class="screen on" id="menu">
   <div class="lobby">
-    <img src="logo.jpg?v=27" class="logo" alt="Iron Siege 100">
+    <img src="logo.jpg?v=29" class="logo" alt="Iron Siege 100">
     <button id="bPlay">PLAY</button>
     <button class="alt" id="bMulti">MULTIPLAYER</button>
     <div id="diff"><span>ENEMY STRENGTH</span><button data-d="easy">EASY</button><button data-d="normal">NORMAL</button><button data-d="hard">HARD</button></div>
@@ -959,8 +959,8 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
   <button id="bRotateSkip">Continue vertical</button>
 </div>
 
-<script src="firebase-config.js?v=28"></script>
-<script src="game.js?v=28"></script>
-<script src="social.js?v=28"></script>
+<script src="firebase-config.js?v=29"></script>
+<script src="game.js?v=29"></script>
+<script src="social.js?v=29"></script>
 </body>
 </html>
