@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="manifest.json?v=24">
+<link rel="manifest" href="manifest.json?v=25">
 <link rel="apple-touch-icon" href="icon-192.png?v=24">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -431,6 +431,12 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
 .cMute:hover{color:#ff6b5e;transform:none;filter:none}
 #bUnmute{display:none;background:rgba(255,71,62,.2);border:1px solid rgba(255,100,90,.45);color:#ffd2ce;min-width:0;padding:3px 7px;font-size:9.5px;letter-spacing:.06em;box-shadow:none}
 #bUnmute.on{display:inline-block}
+#accCareer{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%;margin-top:4px}
+#accCareer div{background:rgba(255,255,255,.045);border:1px solid rgba(160,205,225,.2);clip-path:var(--cut-sm);padding:7px 4px;text-align:center}
+#accCareer b{display:block;font-family:var(--disp);font-size:18px;color:var(--amber-hot);line-height:1.1}
+#accCareer small{font-size:9.5px;letter-spacing:.12em;color:var(--muted);font-weight:700}
+#bMpRule{min-width:0;padding:7px 14px;font-size:12px;letter-spacing:.12em;border-color:rgba(56,226,255,.55);background:linear-gradient(150deg,rgba(18,52,70,.9),rgba(10,22,34,.94));color:#9cecff}
+#bMpRule.special{border-color:#ffba66;background:linear-gradient(125deg,#c4440e,#7a260a);color:#fff}
 .cMsg.me small{color:var(--amber-hot)}
 .cMsg span{font-size:13.5px;color:#edf4fa;word-break:break-word;line-height:1.3}
 .cEmpty{color:var(--muted);font-size:12px;text-align:center;margin:auto;padding:12px}
@@ -795,6 +801,7 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
     <div id="mpPlayers" class="mplist"></div>
     <div id="mpOnlineWrap"><h3>INVITE ONLINE FRIENDS</h3><div id="mpOnlineFriends"></div></div>
     <div id="mpPick"><button class="alt" id="mpPrev" aria-label="Previous">&#9664;</button><b id="mpMap"></b><button class="alt" id="mpNext" aria-label="Next">&#9654;</button></div>
+    <button class="alt" id="bMpRule">GUNS: ALL</button>
     <button id="mpStart">START MATCH</button>
   </div>
   <button class="alt" id="mpBack">BACK</button>
@@ -840,6 +847,12 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
       <div class="frTagBox"><div><small style="display:block;font-size:10px;letter-spacing:.18em;color:var(--muted)">YOUR PROFILE CODE</small><b id="accProfTag"></b></div><button class="alt" id="bAccCopyTag">COPY</button></div>
       <div class="row2"><button id="bAccFriends" style="background:linear-gradient(125deg,#1da7c4,#11557a);border-color:#68e5ff">ADD / VIEW FRIENDS</button><button class="alt" id="bCloudSync">SYNC SAVE</button></div>
       <button class="alt" id="bGoogleOut" style="min-width:0;padding:8px 18px;font-size:12px">SIGN OUT</button>
+    </div>
+    <div id="accCareer" aria-label="Career stats">
+      <div><b id="stKills">0</b><small>KILLS</small></div>
+      <div><b id="stHeads">0</b><small>HEADS</small></div>
+      <div><b id="stWins">0</b><small>WINS</small></div>
+      <div><b id="stBest">0</b><small>BEST</small></div>
     </div>
   </div>
   <button class="alt" id="bAccBack">BACK</button>
@@ -903,8 +916,8 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
   <button id="bRotateSkip">Continue vertical</button>
 </div>
 
-<script src="firebase-config.js?v=24"></script>
-<script src="game.js?v=24"></script>
-<script src="social.js?v=24"></script>
+<script src="firebase-config.js?v=25"></script>
+<script src="game.js?v=25"></script>
+<script src="social.js?v=25"></script>
 </body>
 </html>
