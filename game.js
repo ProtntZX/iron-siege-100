@@ -760,7 +760,7 @@ function initAudio(){try{if(!ac){ac=new(window.AudioContext||window.webkitAudioC
 function sNoise(dur,freq,vol,type='lowpass'){if(!ac)return;const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type=type;f.frequency.setValueAtTime(freq,t);f.frequency.exponentialRampToValueAtTime(Math.max(60,freq*.15),t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f);f.connect(g);g.connect(fxBus);s.start(t,Math.random()*.5,dur)}
 function sTone(f1,f2,dur,vol,type='sine'){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(fxBus);o.start(t);o.stop(t+dur)}
 /* ---------- real recorded CC0 firearm sound pack (sfx/*.mp3) ---------- */
-const REAL_SFX=['gun0','gun1','gun2','gun3','gun4','gun5','gun6','boom','dry','rel_ar','rel_sg','rel_sr','rel_rl','ui_click'];
+const REAL_SFX=['gun0','gun1','gun2','gun3','gun4','gun5','gun6','boom','dry','rel_ar','rel_sg','rel_sr','rel_rl'];
 const uiClickEl=new Audio('sfx/ui_click.mp3?v=20');uiClickEl.preload='auto';
 function playUiClick(){
   if(save.set&&save.set.mute)return;
@@ -774,15 +774,16 @@ function playUiClick(){
 }
 const sfxRaw={};
 const bank={};let verbIn=null,sfxLoading=false;
-// Preload raw MP3s immediately so first shot has zero delay!
-Promise.all(REAL_SFX.map(k=>fetch(`sfx/${k}.mp3?v=18`).then(r=>r.ok?r.arrayBuffer():null).then(b=>{if(b){sfxRaw[k]=b;if(ac)decodeRealSfx(k,b)}}).catch(()=>{})));
+// Preload raw MP3s once (single fetch per file, zero duplicate ui_click download!)
+const sfxUrl=k=>`sfx/${k}.mp3?v=${k==='ui_click'?20:18}`;
+Promise.all([...REAL_SFX,'ui_click'].map(k=>fetch(sfxUrl(k)).then(r=>r.ok?r.arrayBuffer():null).then(b=>{if(b){sfxRaw[k]=b;if(ac)decodeRealSfx(k,b)}}).catch(()=>{})));
 function decodeRealSfx(k,buf){if(!ac||!buf)return;ac.decodeAudioData(buf.slice(0),ab=>{bank[k]=[ab]},()=>{})}
 function synth(dur,fn){const sr=ac.sampleRate,n=Math.floor(dur*sr),b=ac.createBuffer(1,n,sr),d=b.getChannelData(0);fn(d,sr,n);
   let pk=0;for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(d[i]));const g=pk?.95/pk:1,fade=Math.min(n,sr*.02);for(let i=0;i<n;i++)d[i]*=g*Math.min(1,(n-i)/fade);return b}
 function metal(d,sr,at,amp,freqs=[2100,3400,5200],dec=.012){const s0=Math.floor(at*sr);for(let i=s0;i<Math.min(d.length,s0+sr*.09);i++){const t=(i-s0)/sr;let v=(Math.random()*2-1)*Math.exp(-t/.0025);for(const f of freqs)v+=Math.sin(6.283*f*t)*Math.exp(-t/dec)*.35;d[i]+=v*amp}}
 function buildBank(){
   // Decode preloaded real firearm MP3s (AK-47, Layered CC0 Shotgun, AWP Sniper, RPG, MP5, Tommy, Deagle/Minigun, Explosion, Click & Reloads)
-  if(!sfxLoading){sfxLoading=true;for(const k of REAL_SFX){if(sfxRaw[k])decodeRealSfx(k,sfxRaw[k]);else fetch(`sfx/${k}.mp3?v=18`).then(r=>r.ok?r.arrayBuffer():null).then(b=>{if(b){sfxRaw[k]=b;decodeRealSfx(k,b)}}).catch(()=>{})}}
+  if(!sfxLoading){sfxLoading=true;for(const k of[...REAL_SFX,'ui_click']){if(sfxRaw[k])decodeRealSfx(k,sfxRaw[k]);else fetch(sfxUrl(k)).then(r=>r.ok?r.arrayBuffer():null).then(b=>{if(b){sfxRaw[k]=b;decodeRealSfx(k,b)}}).catch(()=>{})}}
   // Sci-fi Plasma Cannon (gun7) + brass shell casing bounce foley
   bank.gun7=[0,1,2].map(()=>synth(.8,(d,sr,n)=>{let a=0,b=0,lp=0;for(let i=0;i<n;i++){const t=i/sr,w=Math.random()*2-1;a+=6.283*(140+1500*Math.exp(-t/.07))/sr;b+=6.283*(70+60*Math.exp(-t/.1))/sr;lp+=(w-lp)*.3;
     d[i]=Math.sin(a+2.5*Math.sin(a*.51))*Math.exp(-t/.16)+Math.sin(b)*Math.exp(-t/.2)*.9+(w-lp)*Math.exp(-t/.05)*.5+lp*Math.exp(-t/.28)*.4}}));
@@ -919,7 +920,8 @@ const star=new THREE.Sprite(new THREE.SpriteMaterial({map:starTex,blending:THREE
 flash.visible=false;gunScene.add(flash);
 
 /* ---------- state ---------- */
-const player={pos:V(0,0,26),vy:0,y:0,yaw:0,pitch:0,hp:100,max:100,armor:0,weapon:save.weapon,ammo:WEAPONS.map(w=>w.mag),frags:3,throwT:0,spin:0,reloading:0,cool:0,recoil:0,bob:0,hurtT:9,aim:0};
+const player={pos:V(0,0,26),vy:0,y:0,yaw:0,pitch:0,hp:100,max:100,armor:0,weapon:save.weapon,ammo:WEAPONS.map(w=>w.mag),frags:3,throwT:0,spin:0,reloading:0,cool:0,recoil:0,bob:0,hurtT:9,aim:0,crouch:0,crouchTog:false,slideT:0,slideCd:0,slideDX:0,slideDZ:0};
+const WSHORT=['AR','SG','SR','RL','SMG','LMG','MINI','PLAS'];
 let level=1,cfg=null,enemies=[],bullets=[],pickups=[],rockets=[],waves=[],state='menu',toSpawn=0,spawnT=0,score=save.score,levelScore=0,endT=0,time=0,bossE=null,shake=0;
 const DIFF={ // [at level 1, gain per level] unless noted
  easy:  {hp:[.65,.016],dmg:[.4,.006], speed:[.85,.002], lead:0,  count:[4,.2], alive:[3,18,8], spread:[.11,.05], fire:[1.8,1.15],bspeed:[19,.11],boss:[1200,.4], rest:[4.8,3.2], aim:1.8, regen:[2.5,1,12], dodge:.05},
@@ -1634,7 +1636,8 @@ function damageEnemy(e,amt,point,head){
 }
 function kill(e,head){
   e.dead=true;e.deadT=0;if(!e.boss){blast(V(e.pos.x,e.type==='drone'?e.pos.y:1.2,e.pos.z),1.1,0xff6040);shake=Math.max(shake,.12)}const pts=Math.round(e.T.pts*(head?1.5:1));levelScore+=pts;
-  stat.kills++;if(head)stat.heads++;const cr=Math.round(pts/5);cashRun+=cr;feed((head?'HEADSHOT · ':'')+(e.boss?BOSSES[e.tier]:e.type.toUpperCase())+'  +'+cr+' CR',head?'#ffb23e':'#e8edf2');
+  stat.kills++;if(head)stat.heads++;const cr=Math.round(pts/5);cashRun+=cr;
+  killFeed(save.name||'YOU',WSHORT[player.weapon]||'AR',(e.boss?BOSSES[e.tier]:e.type.toUpperCase())+(cr?' +'+cr:''),head,'me');
   if(e.laser){scene.remove(e.laser);e.laser=null}
   if(!e.boss&&e.type!=='drone'&&save.gore!==false)setTimeout(()=>{if(enemies.includes(e))splat(V(e.pos.x-Math.sin(e.m.rotation.y)*-e.fall*.9,0,e.pos.z-Math.cos(e.m.rotation.y)*-e.fall*.9),V(0,1,0),rand(1.7,2.4),2.5)},450);
   if(e.boss){explode(e.pos.clone().setY(3),7,0,false);message('BOSS DESTROYED','#ffb040',3);$('boss').style.display='none';bullets.forEach(b=>scene.remove(b.m));bullets=[];
@@ -1642,7 +1645,17 @@ function kill(e,head){
   else{if(e.type==='drone')explode(e.pos,2.5,0,false);
     if(Math.random()<.2)drop(e.pos.x,e.pos.z,Math.random()<.65?'hp':'armor')}
 }
-function feed(t,c){const d=document.createElement('div');d.textContent=t;d.style.color=c;$('feed').appendChild(d);setTimeout(()=>d.remove(),2600);while($('feed').children.length>5)$('feed').firstChild.remove()}
+function feed(t,c){const f=$('feed');if(!f)return;const d=document.createElement('div');d.textContent=t;d.style.color=c;f.appendChild(d);setTimeout(()=>d.remove(),2800);while(f.children.length>5)f.firstChild.remove()}
+function killFeed(killer,wep,victim,hs,kind){
+  const f=$('feed');if(!f)return;
+  const d=document.createElement('div');d.className='kf'+(kind?' '+kind:'');
+  const k=document.createElement('span');k.className='kk';k.textContent=String(killer||'PLAYER').slice(0,14);
+  const w=document.createElement('span');w.className='kw';w.textContent=wep||'AR';
+  d.append(k,w);
+  if(hs){const s=document.createElement('span');s.className='khs';s.textContent='✦';d.appendChild(s)}
+  const v=document.createElement('span');v.className='kv';v.textContent=String(victim||'TARGET').slice(0,18);
+  d.appendChild(v);f.appendChild(d);setTimeout(()=>d.remove(),2800);while(f.children.length>5)f.firstChild.remove();
+}
 function explode(p,radius,dmg,hurtPlayer){
   if(p.y<3){const m=scorch[sci=(sci+1)%scorch.length];m.position.set(p.x,.02+sci*.0004,p.z);m.scale.set(radius*.9,radius*.9,1);m.visible=true}
   boomLight.position.copy(p).y+=1;boomLight.intensity=8;fireball(p,radius);
@@ -1677,7 +1690,7 @@ function fire(){
   if(w.rocket){netShot(null);const m=mesh(G.cyl,M.steel,.09,.5,.09,0,0,0,scene,false);m.position.copy(muzzle);m.quaternion.setFromUnitVectors(V(0,1,0),fwd);
     const tgt=o.clone().addScaledVector(fwd,Math.max(4,aimDistance(o,fwd)));rockets.push({m,v:tgt.sub(muzzle).normalize().multiplyScalar(42),life:4});netProj(1,muzzle,rockets[rockets.length-1].v)}
   else for(let p=0;p<w.pellets;p++){
-    const s=w.spread*aimK, d=fwd.clone().add(V(rand(-s,s),rand(-s,s),rand(-s,s))).normalize();
+    const s=w.spread*aimK*(1-player.crouch*.32), d=fwd.clone().add(V(rand(-s,s),rand(-s,s),rand(-s,s))).normalize();
     const wh=rayWorld(o,d,150);let hits=[];
     for(const e of enemies){if(e.dead)continue;const h=rayEnemy(o,d,e);if(h&&h.t<wh.t)hits.push({e,h})}
     hits.sort((a,b)=>a.h.t-b.h.t);if(!w.pierce)hits=hits.slice(0,1);
@@ -1816,7 +1829,7 @@ function clearActors(){for(const e of enemies){scene.remove(e.m);if(e.laser)scen
   enemies=[];bullets=[];rockets=[];pickups=[];waves=[];bossE=null;parts.forEach(q=>{q.life=0;q.s.visible=false});tracers.forEach(t=>{t.life=0;t.m.visible=false});holes.forEach(h=>h.visible=false)}
 function startLevel(L){
   initAudio();removeHero();if(!net.live){net.down=net.prot=0}net.menu=false;level=L;cfg=config(L);clearActors();buildArena(L);
-  Object.assign(player,{vy:0,y:0,yaw:0,pitch:0,max:100+Math.floor(L/10)*10+save.up.hp*20+(myOp().hp||0),armor:Math.min(100,(L%10===0?50:0)+save.plates*50+(myOp().armor||0)),reloading:0,cool:.3,recoil:0,hurtT:9,aim:0});
+  Object.assign(player,{vy:0,y:0,yaw:0,pitch:0,max:100+Math.floor(L/10)*10+save.up.hp*20+(myOp().hp||0),armor:Math.min(100,(L%10===0?50:0)+save.plates*50+(myOp().armor||0)),reloading:0,cool:.3,recoil:0,hurtT:9,aim:0,crouch:0,crouchTog:false,slideT:0,slideCd:0});
   cfg.pdmg*=1+.12*save.up.dmg;cashRun=0;player.frags=Math.max(2,save.frags)+(myOp().frag||0);applyOp();cfg.spread*=myOp().stealth||1;if(myOp().regen)cfg.regen=[cfg.regen[0]*.5,cfg.regen[1],cfg.regen[2]*1.5];player.throwT=0;player.hp=player.max;player.pos.set(0,0,26);player.ammo=WEAPONS.map(w=>w.mag);
   player.weapon=owns(save.weapon)?save.weapon:0;
   levelScore=0;stat={kills:0,heads:0,t0:time};endT=0;toSpawn=cfg.count;spawnT=1;shake=0;$('boss').style.display='none';$('hurt').style.opacity=0;
@@ -1848,21 +1861,42 @@ function message(t,c,d){const m=$('msg');m.textContent=t;m.style.color=c;m.style
 
 /* ---------- update ---------- */
 const pvel=V(),prevPos=V();const keys={};let firing=false,aiming=false,touchMode=false,moveX=0,moveY=0;
+function startSlide(){
+  if(player.slideT>0||player.slideCd>0||player.y>floorAt(player.pos.x,player.pos.z,player.y)+.12)return;
+  const f=(keys.KeyW?1:0)-(keys.KeyS?1:0)-moveY, r=(keys.KeyD?1:0)-(keys.KeyA?1:0)+moveX;
+  const len=Math.hypot(f,r);if(len<.45)return;
+  const nf=f/len,nr=r/len,sy=Math.sin(player.yaw),cy=Math.cos(player.yaw);
+  player.slideDX=-sy*nf+cy*nr;player.slideDZ=-cy*nf-sy*nr;
+  player.slideT=.52;player.slideCd=.85;sNoise(.26,880,.18,'bandpass');
+}
 function update(dt){
   time+=dt;skyU.time.value=time;
-  // movement
+  // movement + crouch / tactical slide
   let f=(keys.KeyW?1:0)-(keys.KeyS?1:0)-moveY, r=(keys.KeyD?1:0)-(keys.KeyA?1:0)+moveX;
-  if(net.live){netRespawnTick(dt);if(net.down>0||net.menu){f=r=0;firing=aiming=false}}
+  if(net.live){netRespawnTick(dt);if(net.down>0||net.menu){f=r=0;firing=aiming=false;player.slideT=0;player.crouchTog=false}}
   const len=Math.hypot(f,r);if(len>1){f/=len;r/=len}
   if(keys.ArrowLeft)player.yaw+=dt*2.4;if(keys.ArrowRight)player.yaw-=dt*2.4;
   if(keys.ArrowUp)player.pitch=clamp(player.pitch+dt*1.5,-1.45,1.45);if(keys.ArrowDown)player.pitch=clamp(player.pitch-dt*1.5,-1.45,1.45);
-  const sprint=(keys.ShiftLeft||keys.ShiftRight)&&f>0&&!aiming;
-  const sp=(sprint?9:6)*(aiming?.55:1)*(WEAPONS[player.weapon].slow||1)*(pvp()?1:myOp().speed||1)*dt,sy=Math.sin(player.yaw),cy=Math.cos(player.yaw);
-  moveBody(player.pos,(-sy*f+cy*r)*sp,(-cy*f-sy*r)*sp,.45,player.y);
-  if(keys.Space&&!(net.live&&net.down>0)&&player.y<=floorAt(player.pos.x,player.pos.z,player.y)+.01)player.vy=7.2;
+  player.slideCd=Math.max(0,player.slideCd-dt);
+  const wantCrouch=!!(keys.KeyC||keys.ControlLeft||player.crouchTog);
+  const sliding=player.slideT>0;
+  if(sliding){
+    player.slideT=Math.max(0,player.slideT-dt);
+    const sp=lerp(5.8,11.4,player.slideT/.52)*(pvp()?1:myOp().speed||1)*dt;
+    moveBody(player.pos,player.slideDX*sp,player.slideDZ*sp,.45,player.y);
+    if(player.slideT<=0&&!wantCrouch)player.crouchTog=false;
+  }else{
+    const sprint=(keys.ShiftLeft||keys.ShiftRight)&&f>0&&!aiming&&!wantCrouch;
+    const sp=(sprint?9:6)*(wantCrouch?.62:1)*(aiming?.55:1)*(WEAPONS[player.weapon].slow||1)*(pvp()?1:myOp().speed||1)*dt,sy=Math.sin(player.yaw),cy=Math.cos(player.yaw);
+    moveBody(player.pos,(-sy*f+cy*r)*sp,(-cy*f-sy*r)*sp,.45,player.y);
+  }
+  const sprint=(!sliding&&(keys.ShiftLeft||keys.ShiftRight)&&f>0&&!aiming&&!wantCrouch);
+  player.crouch=lerp(player.crouch,sliding?1:wantCrouch?1:0,Math.min(1,dt*12));
+  const tc=$('tCrouch');if(tc)tc.classList.toggle('on',wantCrouch||sliding);
+  if(keys.Space&&!(net.live&&net.down>0)&&player.y<=floorAt(player.pos.x,player.pos.z,player.y)+.01){player.vy=7.2;player.slideT=0;player.crouchTog=false}
   player.vy-=20*dt;player.y+=player.vy*dt;const fl=floorAt(player.pos.x,player.pos.z,Math.max(player.y,player.y-player.vy*dt));if(player.y<=fl){player.y=fl;player.vy=0}
-  pvel.set(player.pos.x-prevPos.x,0,player.pos.z-prevPos.z).divideScalar(dt||1);if(pvel.length()>12)pvel.set(0,0,0);prevPos.copy(player.pos);
-  player.bob+=len>0?dt*(sprint?13:9):0;
+  pvel.set(player.pos.x-prevPos.x,0,player.pos.z-prevPos.z).divideScalar(dt||1);if(pvel.length()>14)pvel.set(0,0,0);prevPos.copy(player.pos);
+  player.bob+=len>0&&!sliding?dt*(sprint?13:wantCrouch?6:9):0;
   // weapon
   const w=WEAPONS[player.weapon];
   player.throwT=Math.max(0,player.throwT-dt);stepNades(dt);if(state!=='play')return;
@@ -1870,10 +1904,11 @@ function update(dt){
   player.cool-=dt;player.recoil=Math.max(0,player.recoil-dt*7);
   if(player.reloading>0){player.reloading-=dt;if(player.reloading<=0){player.ammo[player.weapon]=w.mag}}
   player.aim=clamp(player.aim+(aiming&&player.reloading<=0?dt:-dt)*7,0,1);
-  camera.fov=lerp(sprint?81:75,w.zoom,player.aim);camera.updateProjectionMatrix();
+  camera.fov=lerp(sliding?83:sprint?81:75,w.zoom,player.aim);camera.updateProjectionMatrix();
   shake=save.fx===false?0:Math.max(0,shake-dt*1.6);
-  camera.position.set(player.pos.x+rand(-shake,shake)*.15,player.y+(net.live&&net.down>0?.5:1.65)+Math.sin(player.bob*2)*.04*(len>0?1:0)+rand(-shake,shake)*.15,player.pos.z);
-  camera.rotation.set(player.pitch,player.yaw,rand(-shake,shake)*.035);camera.updateMatrixWorld();
+  const eyeH=net.live&&net.down>0?.5:lerp(1.65,sliding?.94:1.06,player.crouch);
+  camera.position.set(player.pos.x+rand(-shake,shake)*.15,player.y+eyeH+Math.sin(player.bob*2)*.04*(len>0&&!sliding?1:0)+rand(-shake,shake)*.15,player.pos.z);
+  camera.rotation.set(player.pitch,player.yaw,rand(-shake,shake)*.035+(sliding?-.065:0));camera.updateMatrixWorld();
   if(firing&&endT<=0){fire();if(!w.auto&&!touchMode)firing=false}
   // health regen
   player.hurtT+=dt;const[wait,cap,rate]=cfg.regen;if(player.hurtT>wait&&player.hp<player.max*cap)player.hp=Math.min(player.max*cap,player.hp+rate*dt);
@@ -1970,7 +2005,7 @@ function hud(){
   }
   if(bossE)$('bBar').style.width=Math.max(0,bossE.hp/bossE.max*100)+'%';
   const rw=$('reloadWrap'),rb=$('reloadBar');if(player.reloading>0){rw.style.display='block';rb.style.width=clamp((1-player.reloading/reloadTime(player.weapon))*100,0,100)+'%'}else if(rw.style.display!=='none')rw.style.display='none';
-  $('cross').style.setProperty('--g',(4+WEAPONS[player.weapon].spread*260*(1-player.aim*.6)+player.recoil*8)+'px');$('cross').style.opacity=1-player.aim*.6;
+  $('cross').style.setProperty('--g',(4+WEAPONS[player.weapon].spread*260*(1-player.aim*.6)*(1-player.crouch*.32)+player.recoil*8)+'px');$('cross').style.opacity=1-player.aim*.6;
   if(!drawCanvas)return;
   const c=radar,R=110;c.clearRect(0,0,220,220);
   const rg=c.createRadialGradient(R,R,4,R,R,R);rg.addColorStop(0,'rgba(14,34,42,.72)');rg.addColorStop(1,'rgba(4,9,14,.86)');
@@ -2118,6 +2153,7 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyP'||e.code==='Escape'){if(net.menu){if(e.code==='KeyP'&&$('pause').classList.contains('on'))resume()}else if(state==='play')pause();else if(state==='pause'&&e.code==='KeyP')resume();return}
   if(state!=='play'||net.menu)return;
   if(e.code==='KeyR')reload();
+  if((e.code==='KeyC'||e.code==='ControlLeft')&&!e.repeat&&(keys.ShiftLeft||keys.ShiftRight))startSlide();
   const n=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8'].indexOf(e.code);if(e.code==='KeyG'&&!e.repeat)throwNade();if(n>=0)setWeapon(n);
   if(e.code==='KeyQ')cycle(1);
 });
@@ -2154,7 +2190,7 @@ addEventListener('click',e=>{if(touchMode&&e.target.closest('#bPlay,#bMulti'))tr
 let stickId=null,lookId=null,fireId=null,stickO,lookO,fireO;const stick=$('stick'),knob=stick.firstElementChild,pad=$('touch');
 pad.addEventListener('touchstart',e=>{e.preventDefault();if(editing)return;for(const t of e.changedTouches){const id=t.target.id;
   if(id==='tFire'){firing=true;if(state==='play')fire();fireId=t.identifier;fireO=[t.clientX,t.clientY]}
-  else if(id==='tAim')aiming=!aiming;else if(id==='tJump')keys.Space=true;else if(id==='tReload')reload();else if(id==='tSwap')cycle(1);else if(id==='tNade')throwNade();
+  else if(id==='tAim')aiming=!aiming;else if(id==='tJump')keys.Space=true;else if(id==='tCrouch'){if(Math.hypot(moveX,moveY)>.68&&player.slideCd<=0&&!player.crouchTog)startSlide();else player.crouchTog=!player.crouchTog}else if(id==='tReload')reload();else if(id==='tSwap')cycle(1);else if(id==='tNade')throwNade();
   else if(stickId===null&&(save.set.fixedStick?Math.hypot(t.clientX-stickHome()[0],t.clientY-stickHome()[1])<95*stickHome()[2]:t.clientX<innerWidth*.45)){stickId=t.identifier;
       if(save.set.fixedStick)stickO=stickHome().slice(0,2);else{stickO=[t.clientX,t.clientY];stick.style.display='block';stick.style.left=t.clientX-55+'px';stick.style.top=t.clientY-55+'px'}}
   else if(lookId===null){lookId=t.identifier;lookO=[t.clientX,t.clientY]}}},{passive:false});
@@ -2223,7 +2259,7 @@ for(const b of document.querySelectorAll('.modes button'))b.onclick=()=>{save.gf
 function openSettings(from){setFrom=from;syncSettings();show('settings')}
 $('bSet1').onclick=()=>openSettings('menu');$('bSet2').onclick=()=>openSettings('pause');$('bSetBack').onclick=()=>show(setFrom);
 
-const BTN={tFire:'Fire',tAim:'Aim',tJump:'Jump',tReload:'Reload',tSwap:'Swap gun',tNade:'Grenade',tStick:'Move stick'};
+const BTN={tFire:'Fire',tAim:'Aim',tJump:'Jump',tCrouch:'Crouch/Slide',tReload:'Reload',tSwap:'Swap gun',tNade:'Grenade',tStick:'Move stick'};
 let editing=false,sel=null,dragBtn=null;
 function applyLayout(){
   for(const id in BTN){const el=$(id),L=save.layout[id];el.style.left=el.style.top=el.style.right=el.style.bottom=el.style.transform='';el.style.opacity=save.set.opacity;
@@ -2692,8 +2728,8 @@ function stepGhost(e,dt){
 
 /* --- going down and coming back --- */
 function netDown(){
-  net.down=net.mode==='dm'?3:8;firing=aiming=false;player.reloading=0;
-  if(net.mode==='dm'){const k=M_.lastHit;if(k){M_.by[k]=(M_.by[k]||0)+1;feed(nameOf(k)+' eliminated you','#ff8a70')}else feed('You blew yourself up','#ff8a70');M_.lastHit=null}
+  net.down=net.mode==='dm'?3:8;firing=aiming=false;player.reloading=0;player.slideT=0;player.crouchTog=false;
+  if(net.mode==='dm'){const k=M_.lastHit;if(k){M_.by[k]=(M_.by[k]||0)+1;killFeed(nameOf(k),'KILL',save.name||'YOU',false,'die')}else killFeed('BOOM','FRAG',save.name||'YOU',false,'die');M_.lastHit=null}
   message(net.mode==='dm'?'ELIMINATED':'YOU ARE DOWN','#ff5040',net.down);publish();
 }
 function netRespawnTick(dt){
@@ -2705,7 +2741,20 @@ function netRespawnTick(dt){
 /* --- scores and the end of a match --- */
 function scores(){
   const me=myPeer(),rows=[{peer:me,name:save.name,me:true,by:M_.by,al:net.down<=0,hp:player.hp,max:player.max,deaths:0,kills:0}];
-  for(const a of M_.av.values()){const by={};for(const x of list(a.d&&a.d.by)){const[k,v]=list(x);if(typeof k==='string')by[k]=num(v,0,999)}rows.push({peer:a.peer,name:a.name,by,al:a.al,hp:a.hp,max:a.max,gone:a.gone,deaths:0,kills:0})}
+  if(!M_.kfBy)M_.kfBy={};
+  for(const a of M_.av.values()){
+    const by={};
+    for(const x of list(a.d&&a.d.by)){
+      const[k,v]=list(x);if(typeof k!=='string')continue;
+      const n=num(v,0,999);by[k]=n;
+      const pk=a.peer+'>'+k;
+      if(net.live&&net.mode==='dm'&&M_.kfBy[pk]!==undefined&&n>M_.kfBy[pk]){
+        killFeed(nameOf(k),k===me?(WSHORT[player.weapon]||'AR'):'DM',a.name,false,k===me?'me':'');
+      }
+      M_.kfBy[pk]=n;
+    }
+    rows.push({peer:a.peer,name:a.name,by,al:a.al,hp:a.hp,max:a.max,gone:a.gone,deaths:0,kills:0});
+  }
   for(const r of rows){r.deaths=Object.values(r.by).reduce((s,v)=>s+v,0);for(const o of rows)if(o!==r)r.kills+=o.by[r.peer]||0}
   return rows.sort((a,b)=>b.kills-a.kills||a.deaths-b.deaths);
 }
