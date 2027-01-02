@@ -923,7 +923,8 @@ const star=new THREE.Sprite(new THREE.SpriteMaterial({map:starTex,blending:THREE
 flash.visible=false;gunScene.add(flash);
 
 /* ---------- state ---------- */
-const player={pos:V(0,0,26),vy:0,y:0,yaw:0,pitch:0,hp:100,max:100,armor:0,weapon:save.weapon,ammo:WEAPONS.map(w=>w.mag),frags:3,throwT:0,spin:0,reloading:0,cool:0,recoil:0,bob:0,hurtT:9,aim:0,crouch:0,crouchTog:false,slideT:0,slideCd:0,slideDX:0,slideDZ:0};
+const player={pos:V(0,0,26),vy:0,vx:0,vz:0,y:0,yaw:0,pitch:0,tilt:0,bobAmt:0,coyote:0,jumpBuf:0,hp:100,max:100,armor:0,weapon:save.weapon,ammo:WEAPONS.map(w=>w.mag),frags:3,throwT:0,spin:0,reloading:0,cool:0,recoil:0,bob:0,hurtT:9,aim:0,crouch:0,crouchTog:false,slideT:0,slideCd:0,slideDX:0,slideDZ:0};
+const angLerp=(cur,tgt,k)=>{let d=tgt-cur;d=Math.atan2(Math.sin(d),Math.cos(d));return cur+d*k};
 const WSHORT=['AR','SG','SR','RL','SMG','LMG','MINI','PLAS'];
 let level=1,cfg=null,enemies=[],bullets=[],pickups=[],rockets=[],waves=[],state='menu',toSpawn=0,spawnT=0,score=save.score,levelScore=0,endT=0,time=0,bossE=null,shake=0;
 const DIFF={ // [at level 1, gain per level] unless noted
@@ -1599,8 +1600,13 @@ function pickType(){const L=level,p=[['soldier',5],['rusher',L>=3?2.5:0],['heavy
 /* ---------- collision & rays ---------- */
 function blocked(x,z,r){if(Math.abs(x)>HALF-r||Math.abs(z)>HALF-r)return true;for(const s of solids)if(x>s.x1-r&&x<s.x2+r&&z>s.z1-r&&z<s.z2+r)return true;return false}
 function moveBody(p,dx,dz,r,feet=0){
-  const hits=(x,z)=>Math.abs(x)>HALF-r||Math.abs(z)>HALF-r||solids.some(s=>feet<s.h-.05&&x>s.x1-r&&x<s.x2+r&&z>s.z1-r&&z<s.z2+r);
-  let ok=true;if(!hits(p.x+dx,p.z))p.x+=dx;else ok=false;if(!hits(p.x,p.z+dz))p.z+=dz;else ok=false;return ok;
+  const hits=(x,z)=>Math.abs(x)>HALF-r||Math.abs(z)>HALF-r||solids.some(s=>feet<s.h-.08&&x>s.x1-r&&x<s.x2+r&&z>s.z1-r&&z<s.z2+r);
+  let ok=true;
+  if(!hits(p.x+dx,p.z))p.x+=dx;
+  else{ok=false;const sx=Math.sign(dx);if(sx&&!hits(p.x+dx*.35,p.z))p.x+=dx*.35}
+  if(!hits(p.x,p.z+dz))p.z+=dz;
+  else{ok=false;const sz=Math.sign(dz);if(sz&&!hits(p.x,p.z+dz*.35))p.z+=dz*.35}
+  return ok;
 }
 const floorAt=(x,z,feet)=>{let f=0;for(const s of solids)if(s.h<=feet+.1&&s.h>f&&x>s.x1-.3&&x<s.x2+.3&&z>s.z1-.3&&z<s.z2+.3)f=s.h;return f};
 function rayWorld(o,d,max){ // nearest hit on solids / floor
@@ -1766,28 +1772,71 @@ function stepEnemy(e,dt){
   if(e.boss)return stepBoss(e,dt,dist,nx,nz);
   const T=e.T,eye=V(e.pos.x,e.type==='drone'?e.pos.y:1.55*T.s,e.pos.z),pEye=V(tgt.pos.x,tgt.y+1.5,tgt.pos.z);
   const see=canSee(eye,pEye);
-  e.m.rotation.y=Math.atan2(dx,dz);
-  e.strafeT-=dt;if(e.strafeT<0){e.strafeT=rand(1,3);e.strafe*=-1}
+  const turnK=1-Math.exp(-dt*(e.type==='rusher'?11:8.5));
+  e.m.rotation.y=angLerp(e.m.rotation.y,Math.atan2(dx,dz),turnK);
+  e.strafeT-=dt;if(e.strafeT<0){e.strafeT=rand(1.1,2.8);e.strafe*=-1}
   let mx=0,mz=0;
-  if(!see||dist>T.range){mx=nx;mz=nz;if(e.stuck>0){mx=-nz*e.strafe+nx*.2;mz=nx*e.strafe+nz*.2}}
-  else if(e.type!=='rusher'){mx=-nz*e.strafe*.55;mz=nx*e.strafe*.55;if(dist<T.range*.45){mx-=nx*.7;mz-=nz*.7}}
+  if(!see||dist>T.range){
+    mx=nx;mz=nz;
+    if(e.stuck>0){
+      // Active obstacle steering: follow clear probed heading instead of rubbing crate!
+      if(e.steerAng===undefined){
+        const base=Math.atan2(nx,nz),sgn=e.strafe||1;
+        for(const off of [sgn*.78,sgn*1.57,-sgn*.78,-sgn*1.57,sgn*2.35,-sgn*2.35]){
+          const tx=Math.sin(base+off),tz=Math.cos(base+off);
+          if(!blocked(e.pos.x+tx*1.35,e.pos.z+tz*1.35,.48)){e.steerAng=base+off;break}
+        }
+        if(e.steerAng===undefined)e.steerAng=base+sgn*1.57;
+      }
+      mx=Math.sin(e.steerAng);mz=Math.cos(e.steerAng);
+    }else e.steerAng=undefined;
+  }else if(e.type!=='rusher'){
+    mx=-nz*e.strafe*.58;mz=nx*e.strafe*.58;
+    if(dist<T.range*.45){mx-=nx*.65;mz-=nz*.65}
+    e.steerAng=undefined;
+  }
   if(e.type==='sniper'&&e.aimT>0)mx=mz=0;
-  e.dodgeT-=dt;if(e.dodge>0){e.dodge-=dt;mx=-nz*e.strafe*2.1;mz=nx*e.strafe*2.1}
-  if(e.type==='rusher'&&dist>4){const zig=Math.sin(time*5+e.phase*.3)*.35*(level>20?1:0);mx+=-nz*zig;mz+=nx*zig}
-  // keep squad spread out
-  for(const o of enemies){if(o===e||o.dead)continue;const ox=e.pos.x-o.pos.x,oz=e.pos.z-o.pos.z,d=ox*ox+oz*oz;if(d<1.6&&d>.001){mx+=ox*.8;mz+=oz*.8}}
+  e.dodgeT-=dt;if(e.dodge>0){e.dodge-=dt;mx=-nz*e.strafe*1.35;mz=nx*e.strafe*1.35}
+  if(e.type==='rusher'&&dist>4){const zig=Math.sin(time*5.2+e.phase*.35)*.38*(level>10?1:0);mx+=-nz*zig;mz+=nx*zig}
+  // keep squad spread out without exploding speed
+  for(const o of enemies){if(o===e||o.dead)continue;const ox=e.pos.x-o.pos.x,oz=e.pos.z-o.pos.z,d2=ox*ox+oz*oz;if(d2<2.1&&d2>.001){const d=Math.sqrt(d2),f=(1.45-d)*.9;mx+=ox/d*f;mz+=oz/d*f}}
+  // Normalize direction so diagonal/strafe/separation never causes speed bursts
+  const mlen=Math.hypot(mx,mz);if(mlen>1){mx/=mlen;mz/=mlen}
   const sp=T.spd*cfg.speed*dt;
-  if(mx||mz){
+  const px0=e.pos.x,pz0=e.pos.z;
+  if(mlen>.05){
     if(e.type==='drone'){e.pos.x=clamp(e.pos.x+mx*sp,-HALF,HALF);e.pos.z=clamp(e.pos.z+mz*sp,-HALF,HALF)}
-    else{const ok=moveBody(e.pos,mx*sp,mz*sp,.4);if(!ok&&e.stuck<=0){e.stuck=rand(.6,1.4);e.strafe=Math.random()<.5?1:-1}}
-    e.phase+=dt*T.spd*2.4}
-  e.stuck-=dt;
-  if(e.type==='drone'){e.pos.y=lerp(e.pos.y,see?2.9:6,dt*2)+Math.sin(time*3+e.phase)*.006;for(const r of e.m.userData.rot)r.rotation.y+=dt*40}
-  else{const mv=!!(mx||mz),sw=mv?Math.sin(e.phase)*.65:0,u=e.m.userData;u.legs[0].rotation.x=sw;u.legs[1].rotation.x=-sw;
-    u.knees[0].rotation.x=mv?Math.max(0,Math.cos(e.phase))*.95:0;u.knees[1].rotation.x=mv?Math.max(0,-Math.cos(e.phase))*.95:0;e.pos.y=mv?Math.abs(Math.cos(e.phase))*.045:0;
+    else{
+      const ok=moveBody(e.pos,mx*sp,mz*sp,.42);
+      if(!ok&&Math.hypot(e.pos.x-px0,e.pos.z-pz0)<sp*.35&&e.stuck<=0){
+        e.stuck=rand(.55,1.15);e.strafe=Math.random()<.5?1:-1;e.steerAng=undefined;
+      }
+    }
+  }
+  const moved=Math.hypot(e.pos.x-px0,e.pos.z-pz0);
+  const actualSpd=dt>0?moved/dt:0;
+  e.stuck=Math.max(0,e.stuck-dt);
+  if(e.type==='drone'){
+    e.pos.y=lerp(e.pos.y,see?2.9:6,1-Math.exp(-dt*2.4))+Math.sin(time*3+e.phase)*.01;
+    e.m.rotation.x=lerp(e.m.rotation.x,clamp(mlen*.14,0,.18),1-Math.exp(-dt*8));
+    for(const r of e.m.userData.rot)r.rotation.y+=dt*42;
+  }else{
+    const moving=actualSpd>.25,u=e.m.userData;
+    if(moving)e.phase+=actualSpd*dt*2.1;
+    const lk=1-Math.exp(-dt*13);
+    const amp=clamp(actualSpd/(T.spd*cfg.speed+.01),0,1)*.68;
+    const sw=moving?Math.sin(e.phase)*amp:0;
+    u.legs[0].rotation.x=lerp(u.legs[0].rotation.x,sw,lk);
+    u.legs[1].rotation.x=lerp(u.legs[1].rotation.x,-sw,lk);
+    u.knees[0].rotation.x=lerp(u.knees[0].rotation.x,moving?Math.max(0,Math.cos(e.phase))*amp*1.4:0,lk);
+    u.knees[1].rotation.x=lerp(u.knees[1].rotation.x,moving?Math.max(0,-Math.cos(e.phase))*amp*1.4:0,lk);
+    e.pos.y=lerp(e.pos.y,moving?Math.abs(Math.cos(e.phase))*.045*amp/.68:0,lk);
     e.flinch=Math.max(0,e.flinch-dt);e.kickT=Math.max(0,e.kickT-dt);
-    u.arms.position.z=-e.kickT*.4;u.arms.rotation.x=e.type==='rusher'?(e.cool>T.rate-.25?-.8:Math.sin(e.phase)*.15):-e.kickT*.8-Math.atan2(tgt.y+1.3-1.3*T.s,Math.max(3,dist))+Math.sin(time*2+e.phase)*.015;
-    u.body.rotation.x=(e.type==='rusher'&&mv?.12:0)-e.flinch*.8;u.head.rotation.z=e.flinch*1.4}
+    u.arms.position.z=-e.kickT*.4;
+    u.arms.rotation.x=e.type==='rusher'?(e.cool>T.rate-.25?-.8:Math.sin(e.phase)*.18*amp):-e.kickT*.8-Math.atan2(tgt.y+1.3-1.3*T.s,Math.max(3,dist))+Math.sin(time*2+e.phase)*.015;
+    u.body.rotation.x=lerp(u.body.rotation.x,(e.type==='rusher'&&moving?.14:0)-e.flinch*.8,lk);
+    u.head.rotation.z=lerp(u.head.rotation.z,e.flinch*1.4,lk);
+  }
   e.cool-=dt;
   if(e.type==='rusher'){if(dist<T.range&&Math.abs(tgt.y)<1.2&&e.cool<=0){e.cool=T.rate;hurtTarget(T.dmg*cfg.dmg,e.pos)}return}
   const gunPos=e.type==='drone'?eye.clone().add(V(nx*.5,0,nz*.5)):V(e.pos.x+nx*.95*T.s,1.27*T.s,e.pos.z+nz*.95*T.s);
@@ -1807,15 +1856,17 @@ function stepBoss(e,dt,dist,nx,nz){
   u.core.scale.setScalar(.3+Math.sin(time*(rage?14:5))*.05+(e.windup>0?.18:0));
   if(rage&&!e.raged){e.raged=true;message(BOSSES[tier]+' IS ENRAGED','#ff5040',2);sTone(80,240,.9,.6,'sawtooth')}
   if(rage&&Math.random()<dt*8)puff(V(e.pos.x+rand(-1,1),rand(3,4.5),e.pos.z+rand(-1,1)),0x202020,.8,1.2,V(0,1.5,0),0,false,1.5,.6);
-  let speed=0;
+  let speed=0;const bx0=e.pos.x,bz0=e.pos.z;
   if(e.charge>0){e.charge-=dt;speed=13+tier*.5;const ok=moveBody(e.pos,e.chargeDir.x*speed*dt,e.chargeDir.z*speed*dt,1.3);
     if(dist<e.rad+1){hurtTarget(28*cfg.dmg*.8,e.pos);e.charge=0;shockwave(e)}else if(!ok||e.charge<=0){e.charge=0;shockwave(e)}}
   else{
-    e.m.rotation.y=Math.atan2(nx,nz);
-    if(e.windup<=0){const mx=dist>13?nx:dist<7?-nx:-nz*e.strafe, mz=dist>13?nz:dist<7?-nz:nx*e.strafe;speed=e.T.spd*(rage?1.35:1);
+    e.m.rotation.y=angLerp(e.m.rotation.y,Math.atan2(nx,nz),1-Math.exp(-dt*5.5));
+    if(e.windup<=0){let mx=dist>13?nx:dist<7?-nx:-nz*e.strafe, mz=dist>13?nz:dist<7?-nz:nx*e.strafe;const ml=Math.hypot(mx,mz)||1;mx/=ml;mz/=ml;speed=e.T.spd*(rage?1.35:1);
       if(!moveBody(e.pos,mx*speed*dt,mz*speed*dt,1.3))e.strafe*=-1;e.strafeT-=dt;if(e.strafeT<0){e.strafe*=-1;e.strafeT=rand(2,4)}}
   }
-  e.phase+=dt*speed*1.3;const sw=speed?Math.sin(e.phase)*.4:0;u.legs[0].rotation.x=sw;u.legs[1].rotation.x=-sw;
+  const bSpd=dt>0?Math.hypot(e.pos.x-bx0,e.pos.z-bz0)/dt:0;
+  e.phase+=bSpd*dt*1.3;const bk=1-Math.exp(-dt*10),sw=bSpd>.2?Math.sin(e.phase)*.4:0;
+  u.legs[0].rotation.x=lerp(u.legs[0].rotation.x,sw,bk);u.legs[1].rotation.x=lerp(u.legs[1].rotation.x,-sw,bk);
   const gun=side=>V(e.pos.x+(nz*side*1.65+nx*2)*s,3.25*s,e.pos.z+(-nx*side*1.65+nz*2)*s);
   const front=()=>V(e.pos.x+nx*1.6*s,3.05*s,e.pos.z+nz*1.6*s);
   e.cool-=dt;
@@ -1847,7 +1898,7 @@ function clearActors(){for(const e of enemies){scene.remove(e.m);if(e.laser)scen
 function startLevel(L,fromMp=false){
   if(!fromMp&&net.game)netLeave();
   initAudio();removeHero();if(!net.live){net.down=net.prot=0}net.menu=false;level=L;cfg=config(L);clearActors();buildArena(L);
-  Object.assign(player,{vy:0,y:0,yaw:0,pitch:0,max:100+Math.floor(L/10)*10+save.up.hp*20+(myOp().hp||0),armor:Math.min(100,(L%10===0?50:0)+save.plates*50+(myOp().armor||0)),reloading:0,cool:.3,recoil:0,hurtT:9,aim:0,crouch:0,crouchTog:false,slideT:0,slideCd:0});
+  Object.assign(player,{vy:0,vx:0,vz:0,y:0,yaw:0,pitch:0,tilt:0,bobAmt:0,coyote:0,jumpBuf:0,max:100+Math.floor(L/10)*10+save.up.hp*20+(myOp().hp||0),armor:Math.min(100,(L%10===0?50:0)+save.plates*50+(myOp().armor||0)),reloading:0,cool:.3,recoil:0,hurtT:9,aim:0,crouch:0,crouchTog:false,slideT:0,slideCd:0});
   cfg.pdmg*=1+.12*save.up.dmg;cashRun=0;player.frags=Math.max(2,save.frags)+(myOp().frag||0);applyOp();cfg.spread*=myOp().stealth||1;if(myOp().regen)cfg.regen=[cfg.regen[0]*.5,cfg.regen[1],cfg.regen[2]*1.5];player.throwT=0;player.hp=player.max;player.pos.set(0,0,26);player.ammo=WEAPONS.map(w=>w.mag);
   player.weapon=ruleGun()>=0?ruleGun():owns(save.weapon)?save.weapon:0;
   comboN=0;comboT=0;
@@ -1892,9 +1943,9 @@ function startSlide(){
 }
 function update(dt){
   time+=dt;skyU.time.value=time;
-  // movement + crouch / tactical slide
+  // movement + smooth acceleration, coyote time, jump buffer, crouch & tactical slide
   let f=(keys.KeyW?1:0)-(keys.KeyS?1:0)-moveY, r=(keys.KeyD?1:0)-(keys.KeyA?1:0)+moveX;
-  if(net.live){netRespawnTick(dt);if(net.down>0||net.menu){f=r=0;firing=aiming=false;player.slideT=0;player.crouchTog=false}}
+  if(net.live){netRespawnTick(dt);if(net.down>0||net.menu){f=r=0;firing=aiming=false;player.slideT=0;player.crouchTog=false;player.vx=player.vz=0}}
   const len=Math.hypot(f,r);if(len>1){f/=len;r/=len}
   if(keys.ArrowLeft)player.yaw+=dt*2.4;if(keys.ArrowRight)player.yaw-=dt*2.4;
   if(keys.ArrowUp)player.pitch=clamp(player.pitch+dt*1.5,-1.45,1.45);if(keys.ArrowDown)player.pitch=clamp(player.pitch-dt*1.5,-1.45,1.45);
@@ -1902,23 +1953,35 @@ function update(dt){
   const wantCrouch=!!(keys.KeyC||keys.ControlLeft||player.crouchTog);
   const sliding=player.slideT>0;
   const ruleSpd=ruleGun()===1?1.18:1;
+  const grounded=player.y<=floorAt(player.pos.x,player.pos.z,player.y)+.02;
+  player.coyote=grounded?.12:Math.max(0,player.coyote-dt);
+  player.jumpBuf=keys.Space?.12:Math.max(0,player.jumpBuf-dt);
+  const sprint=(!sliding&&(keys.ShiftLeft||keys.ShiftRight)&&f>0&&!aiming&&!wantCrouch);
   if(sliding){
     player.slideT=Math.max(0,player.slideT-dt);
-    const sp=lerp(5.8,11.4,player.slideT/.52)*ruleSpd*(pvp()?1:myOp().speed||1)*dt;
-    moveBody(player.pos,player.slideDX*sp,player.slideDZ*sp,.45,player.y);
+    const sp=lerp(5.8,11.6,player.slideT/.52)*ruleSpd*(pvp()?1:myOp().speed||1);
+    player.vx=player.slideDX*sp;player.vz=player.slideDZ*sp;
+    moveBody(player.pos,player.vx*dt,player.vz*dt,.45,player.y);
     if(player.slideT<=0&&!wantCrouch)player.crouchTog=false;
   }else{
-    const sprint=(keys.ShiftLeft||keys.ShiftRight)&&f>0&&!aiming&&!wantCrouch;
-    const sp=(sprint?9:6)*(wantCrouch?.62:1)*(aiming?.55:1)*ruleSpd*(WEAPONS[player.weapon].slow||1)*(pvp()?1:myOp().speed||1)*dt,sy=Math.sin(player.yaw),cy=Math.cos(player.yaw);
-    moveBody(player.pos,(-sy*f+cy*r)*sp,(-cy*f-sy*r)*sp,.45,player.y);
+    const maxSp=(sprint?9.2:6.3)*(wantCrouch?.62:1)*(aiming?.58:1)*ruleSpd*(WEAPONS[player.weapon].slow||1)*(pvp()?1:myOp().speed||1);
+    const sy=Math.sin(player.yaw),cy=Math.cos(player.yaw);
+    const tx=(-sy*f+cy*r)*maxSp, tz=(-cy*f-sy*r)*maxSp;
+    const accel=grounded?(len>.05?17:19):5.5;
+    const ak=1-Math.exp(-accel*dt);
+    player.vx=lerp(player.vx,tx,ak);player.vz=lerp(player.vz,tz,ak);
+    const px0=player.pos.x,pz0=player.pos.z;
+    moveBody(player.pos,player.vx*dt,player.vz*dt,.45,player.y);
+    if(dt>0){const mvx=(player.pos.x-px0)/dt,mvz=(player.pos.z-pz0)/dt;if(Math.abs(mvx)<Math.abs(player.vx)*.4)player.vx=mvx;if(Math.abs(mvz)<Math.abs(player.vz)*.4)player.vz=mvz}
   }
-  const sprint=(!sliding&&(keys.ShiftLeft||keys.ShiftRight)&&f>0&&!aiming&&!wantCrouch);
-  player.crouch=lerp(player.crouch,sliding?1:wantCrouch?1:0,Math.min(1,dt*12));
+  const hSpd=Math.hypot(player.vx,player.vz);
+  player.crouch=lerp(player.crouch,sliding||wantCrouch?1:0,1-Math.exp(-dt*13));
   const tc=$('tCrouch');if(tc)tc.classList.toggle('on',wantCrouch||sliding);
-  if(keys.Space&&!(net.live&&net.down>0)&&player.y<=floorAt(player.pos.x,player.pos.z,player.y)+.01){player.vy=7.2;player.slideT=0;player.crouchTog=false}
-  player.vy-=20*dt;player.y+=player.vy*dt;const fl=floorAt(player.pos.x,player.pos.z,Math.max(player.y,player.y-player.vy*dt));if(player.y<=fl){player.y=fl;player.vy=0}
-  pvel.set(player.pos.x-prevPos.x,0,player.pos.z-prevPos.z).divideScalar(dt||1);if(pvel.length()>14)pvel.set(0,0,0);prevPos.copy(player.pos);
-  player.bob+=len>0&&!sliding?dt*(sprint?13:wantCrouch?6:9):0;
+  if(player.jumpBuf>0&&player.coyote>0&&!(net.live&&net.down>0)){player.vy=7.4;player.coyote=0;player.jumpBuf=0;player.slideT=0;player.crouchTog=false}
+  player.vy-=20*dt;player.y+=player.vy*dt;const fl=floorAt(player.pos.x,player.pos.z,Math.max(player.y,player.y-player.vy*dt)+.15);if(player.y<=fl){player.y=fl;player.vy=0}
+  pvel.set(player.vx,0,player.vz);prevPos.copy(player.pos);
+  player.bobAmt=lerp(player.bobAmt,grounded&&!sliding&&hSpd>.4?clamp(hSpd/7,0,1.25):0,1-Math.exp(-dt*10));
+  player.bob+=grounded&&!sliding?dt*clamp(hSpd*1.45,0,13.5):0;
   // weapon
   const w=WEAPONS[player.weapon];
   player.throwT=Math.max(0,player.throwT-dt);stepNades(dt);if(state!=='play')return;
@@ -1929,8 +1992,9 @@ function update(dt){
   camera.fov=lerp(sliding?83:sprint?81:75,w.zoom,player.aim);camera.updateProjectionMatrix();
   shake=save.fx===false?0:Math.max(0,shake-dt*1.6);
   const eyeH=net.live&&net.down>0?.5:lerp(1.65,sliding?.94:1.06,player.crouch);
-  camera.position.set(player.pos.x+rand(-shake,shake)*.15,player.y+eyeH+Math.sin(player.bob*2)*.04*(len>0&&!sliding?1:0)+rand(-shake,shake)*.15,player.pos.z);
-  camera.rotation.set(player.pitch,player.yaw,rand(-shake,shake)*.035+(sliding?-.065:0));camera.updateMatrixWorld();
+  player.tilt=lerp(player.tilt,sliding?-.065:-r*.022*(1-player.aim),1-Math.exp(-dt*10));
+  camera.position.set(player.pos.x+rand(-shake,shake)*.15,player.y+eyeH+Math.sin(player.bob*2)*.038*player.bobAmt+rand(-shake,shake)*.15,player.pos.z);
+  camera.rotation.set(player.pitch,player.yaw,rand(-shake,shake)*.035+player.tilt);camera.updateMatrixWorld();
   if(firing&&endT<=0){fire();if(!w.auto&&!touchMode)firing=false}
   // health regen
   player.hurtT+=dt;const[wait,cap,rate]=cfg.regen;if(player.hurtT>wait&&player.hp<player.max*cap)player.hp=Math.min(player.max*cap,player.hp+rate*dt);
@@ -2656,15 +2720,23 @@ function syncAvatars(){
   for(const a of M_.av.values())if(!a.gone&&!here.has(a.peer)){a.gone=true;dropAvatar(a)}
 }
 function stepAvatars(dt){
-  const k=Math.min(1,dt*14);
+  const k=1-Math.exp(-dt*14),lk=1-Math.exp(-dt*13);
   for(const a of avatars()){
-    const dx=a.to.x-a.pos.x,dz=a.to.z-a.pos.z,sp=Math.hypot(dx,dz);
+    const ox=a.pos.x,oz=a.pos.z;
+    const dx=a.to.x-ox,dz=a.to.z-oz,sp=Math.hypot(dx,dz);
     if(sp>8)a.pos.copy(a.to);else{a.pos.x+=dx*k;a.pos.z+=dz*k;a.pos.y+=(a.to.y-a.pos.y)*k}
-    let d=a.yaw+Math.PI-a.m.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));a.m.rotation.y+=d*k;
+    a.m.rotation.y=angLerp(a.m.rotation.y,a.yaw+Math.PI,k);
     if(!a.al){a.deadT+=dt;a.m.rotation.x=-Math.min(1.5,a.deadT*a.deadT*7);a.tag.visible=false;continue}
-    a.tag.visible=true;const mv=sp>.04;if(mv)a.phase+=dt*11;const sw=mv?Math.sin(a.phase)*.65:0,u=a.u;
-    u.legs[0].rotation.x=sw;u.legs[1].rotation.x=-sw;u.knees[0].rotation.x=mv?Math.max(0,Math.cos(a.phase))*.95:0;u.knees[1].rotation.x=mv?Math.max(0,-Math.cos(a.phase))*.95:0;
-    u.arms.rotation.x=-a.pitch;
+    a.tag.visible=true;
+    const realSpd=dt>0?Math.hypot(a.pos.x-ox,a.pos.z-oz)/dt:0;
+    const mv=realSpd>.35;if(mv)a.phase+=realSpd*dt*1.85;
+    const amp=clamp(realSpd/6.5,0,1)*.68;
+    const sw=mv?Math.sin(a.phase)*amp:0,u=a.u;
+    if(u.legs[0])u.legs[0].rotation.x=lerp(u.legs[0].rotation.x,sw,lk);
+    if(u.legs[1])u.legs[1].rotation.x=lerp(u.legs[1].rotation.x,-sw,lk);
+    if(u.knees[0])u.knees[0].rotation.x=lerp(u.knees[0].rotation.x,mv?Math.max(0,Math.cos(a.phase))*amp*1.4:0,lk);
+    if(u.knees[1])u.knees[1].rotation.x=lerp(u.knees[1].rotation.x,mv?Math.max(0,-Math.cos(a.phase))*amp*1.4:0,lk);
+    if(u.arms)u.arms.rotation.x=lerp(u.arms.rotation.x,-a.pitch,lk);
   }
 }
 function ghostProj(pj){
@@ -2744,12 +2816,17 @@ function mirrorHost(d){
   }
 }
 function stepGhost(e,dt){
-  const k=Math.min(1,dt*12),dx=e.to.x-e.pos.x,dz=e.to.z-e.pos.z,sp=Math.hypot(dx,dz),mv=sp>.03;
-  e.pos.x+=dx*k;e.pos.z+=dz*k;let d=e.ry-e.m.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));e.m.rotation.y+=d*k;
-  if(e.type==='drone'){e.pos.y+=(e.to.y-e.pos.y)*k;for(const r of e.m.userData.rot)r.rotation.y+=dt*40;return}
-  if(mv)e.phase+=dt*(e.boss?4:e.T.spd*2.4);const u=e.m.userData,sw=mv?Math.sin(e.phase)*(e.boss?.4:.65):0;u.legs[0].rotation.x=sw;u.legs[1].rotation.x=-sw;
+  const k=1-Math.exp(-dt*12),lk=1-Math.exp(-dt*12),ox=e.pos.x,oz=e.pos.z;
+  const dx=e.to.x-ox,dz=e.to.z-oz;
+  e.pos.x+=dx*k;e.pos.z+=dz*k;e.m.rotation.y=angLerp(e.m.rotation.y,e.ry,k);
+  if(e.type==='drone'){e.pos.y+=(e.to.y-e.pos.y)*k;for(const r of e.m.userData.rot)r.rotation.y+=dt*42;return}
+  const realSpd=dt>0?Math.hypot(e.pos.x-ox,e.pos.z-oz)/dt:0,mv=realSpd>.25;
+  if(mv)e.phase+=realSpd*dt*(e.boss?1.25:2.0);
+  const amp=clamp(realSpd/(e.T.spd+.01),0,1)*(e.boss?.42:.68),u=e.m.userData,sw=mv?Math.sin(e.phase)*amp:0;
+  u.legs[0].rotation.x=lerp(u.legs[0].rotation.x,sw,lk);u.legs[1].rotation.x=lerp(u.legs[1].rotation.x,-sw,lk);
   if(e.boss){u.core.scale.setScalar(.3+Math.sin(time*6)*.05+(e.fl?.18:0));return}
-  u.knees[0].rotation.x=mv?Math.max(0,Math.cos(e.phase))*.95:0;u.knees[1].rotation.x=mv?Math.max(0,-Math.cos(e.phase))*.95:0;
+  u.knees[0].rotation.x=lerp(u.knees[0].rotation.x,mv?Math.max(0,Math.cos(e.phase))*amp*1.4:0,lk);
+  u.knees[1].rotation.x=lerp(u.knees[1].rotation.x,mv?Math.max(0,-Math.cos(e.phase))*amp*1.4:0,lk);
   if(e.laser){const who=e.fl&&(net.slots||[])[e.fl-1],a=who&&who!==myPeer()?M_.av.get(who):null,to=a?V(a.pos.x,a.pos.y+1.2,a.pos.z):V(player.pos.x,player.y+1.2,player.pos.z);
     e.laser.visible=!!e.fl;if(e.fl){const from=V(e.pos.x,1.27,e.pos.z);e.laser.position.lerpVectors(from,to,.5);e.laser.lookAt(to);e.laser.scale.set(.012,.012,from.distanceTo(to))}}
 }
