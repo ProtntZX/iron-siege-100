@@ -95,6 +95,22 @@ service cloud.firestore {
     //   - fromPhoto: string | null (optional, http/https URL <= 500 chars, safe jpeg/webp/png base64 data URL <= 25000 chars, or "")
     //   - createdAt: timestamp | number (required, recent timestamp or epoch ms)
     //
+    // Collection: /leaderboard/{uid}
+    // Document ID: Firebase Auth UID of the player
+    // Access: Authenticated read (get/list for top 25 ordered by score or kills);
+    //         owner-only create/update/delete. Contains NO PII (no email).
+    // Fields:
+    //   - uid: string (required, immutable, == path {uid}, 1-128 chars)
+    //   - name: string (required, 1-24 chars)
+    //   - tag: string (required, 4-12 chars, [A-Za-z0-9_-])
+    //   - photoURL: string | null (optional, http/https URL <= 500 chars, safe jpeg/webp/png base64 data URL <= 25000 chars, or "")
+    //   - kills: int (required, 0-10000000)
+    //   - heads: int (optional, 0-10000000)
+    //   - wins: int (required, 0-1000000)
+    //   - best: int (optional, 0-9999)
+    //   - score: int | float (required, 0-1000000000)
+    //   - updatedAt: timestamp | number (required, recent timestamp or epoch ms within skew window)
+    //
     // ===============================================================
 
     // ===============================================================
@@ -323,6 +339,28 @@ service cloud.firestore {
              isValidRecentTime(data.createdAt);
     }
 
+    function isValidLeaderboard(data, uid) {
+      return hasOnlyAllowedFields(data, [
+               'uid', 'name', 'tag', 'photoURL',
+               'kills', 'heads', 'wins', 'best', 'score', 'updatedAt'
+             ]) &&
+             hasRequiredFields(data, [
+               'uid', 'name', 'tag', 'kills', 'wins', 'score', 'updatedAt'
+             ]) &&
+             isValidUid(data.uid) &&
+             data.uid == uid &&
+             isValidString(data.name, 1, 24) &&
+             isValidTag(data.tag) &&
+             isValidOptionalPhotoUrl(data, 'photoURL') &&
+             data.kills is int && data.kills >= 0 && data.kills <= 10000000 &&
+             isValidOptionalInt(data, 'heads', 0, 10000000) &&
+             data.wins is int && data.wins >= 0 && data.wins <= 1000000 &&
+             isValidOptionalInt(data, 'best', 0, 9999) &&
+             (data.score is int || data.score is float) &&
+             data.score >= 0 && data.score <= 1000000000 &&
+             isValidRecentTime(data.updatedAt);
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -426,7 +464,18 @@ service cloud.firestore {
                        (isOwner(fromUid) && fromUid != toUid);
     }
 
-    // 5. Default deny all other paths
+    // 5. Global & Friends Leaderboard (NO email/PII; authenticated read for top 25 queries)
+    match /leaderboard/{uid} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(uid) &&
+                       isValidLeaderboard(request.resource.data, uid);
+      allow update: if isOwner(uid) &&
+                       isValidLeaderboard(request.resource.data, uid) &&
+                       areImmutableFieldsUnchanged(['uid']);
+      allow delete: if isOwner(uid);
+    }
+
+    // 6. Default deny all other paths
     match /{document=**} {
       allow read, write: if false;
     }
