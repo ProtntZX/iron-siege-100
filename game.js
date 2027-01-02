@@ -1304,20 +1304,22 @@ function buildSpecialOp(o,includeGun=false){
       foot(knee,shoe,shoe,-.44);
     }
     const body=grp('body',0,0,0);
-    P(SG.cyl,suit,body,0,.95,0,.185,.24,.132); // tailored jacket skirt seamlessly covering hips!
-    P(SG.torso,suit,body,0,1.02,0,1.06,1.04,.82);
+    const coatHem=new THREE.LatheGeometry([[0,0],[.195,.02],[.175,.12],[.152,.22],[0,.24]].map(p=>new THREE.Vector2(p[0],p[1])),16);
+    P(coatHem,suit,body,0,.84,0,1.04,1,.74); // flared tailored jacket skirt!
+    P(SG.torso,suit,body,0,1.02,0,1.08,1.04,.8);
     P(G.box,shirt,body,0,1.44,.128,.12,.22,.05);
     P(G.box,tie,body,0,1.37,.154,.04,.24,.014);P(SG.sph,tie,body,0,1.49,.152,.028,.024,.018);
     for(const s of[-1,1])P(G.box,suit,body,s*.078,1.43,.142,.055,.26,.032,0,0,s*-.24);
-    P(SG.cyl,shirt,body,0,1.61,0,.072,.052,.072);P(SG.cyl,skin,body,0,1.67,0,.056,.088,.056);
+    P(SG.cyl,shirt,body,0,1.61,0,.072,.052,.072);P(SG.cyl,skin,body,0,1.67,0,.054,.088,.054);
     P(G.box,shirt,body,-.09,1.49,.152,.038,.014,.012);
     const head=grp('head',0,1.79,0);
-    P(SG.sph,faceM,head,0,0,0,.108,.138,.116);
-    P(SG.sph,silv,head,0,.068,-.014,.118,.082,.124);
-    P(SG.sph,silv,head,0,-.086,.036,.09,.052,.074);
-    for(const s of[-1,1])P(new THREE.TorusGeometry(.025,.0035,8,20),wire,head,s*.036,.022,.11);
-    P(SG.cyl,wire,head,0,.024,.112,.003,.02,.003,0,0,Math.PI/2);
-    stdArms(suit,suit,skin,.218,shirt);
+    P(SG.sph,faceM,head,0,0,0,.104,.134,.112);
+    P(SG.sph,silv,head,0,.068,-.014,.114,.076,.12);
+    P(SG.sph,silv,head,0,.085,.04,.092,.036,.065);
+    P(SG.sph,silv,head,0,-.084,.036,.086,.046,.07);
+    for(const s of[-1,1])P(new THREE.TorusGeometry(.024,.0035,8,20),wire,head,s*.035,.022,.108);
+    P(SG.cyl,wire,head,0,.024,.11,.003,.02,.003,0,0,Math.PI/2);
+    stdArms(suit,suit,skin,.225,shirt);
   }else if(t==='hood'){ // CIPHER: solid tactical black zip hoodie + seamless hood + cargo pants + flat combat boots + cyber shades
     const hoodTex=canvasTex(256,(g,w)=>{
       const gr=g.createLinearGradient(0,0,0,w);gr.addColorStop(0,'#262b33');gr.addColorStop(.5,'#191d23');gr.addColorStop(1,'#22262d');g.fillStyle=gr;g.fillRect(0,0,w,w);
@@ -1406,25 +1408,41 @@ function buildSpecialOp(o,includeGun=false){
     const capeM=std({map:capeTex,roughness:.52,metalness:.14,side:THREE.DoubleSide});
     const faceM=makeSpecialFace({base:'#ecd0c0',shade:'rgba(185,118,118,.3)',hair:'#8ec0ee',brow:'#3a68a0',iris:'#2468d4',bigEye:true,blush:true,lip:'#c4626e',browW:5.5});
     for(const s of[-1,1]){
-      const hip=grp('leg'+(s>0?1:0),s*.098,.94,0);P(SG.thigh,obs,hip,0,0,0,.98,1.02,.98);
-      P(SG.cyl,gold,hip,0,-.12,0,.095,.024,.095);
-      const knee=grp('knee'+(s>0?1:0),0,-.44,0,hip);P(SG.shin,obs,knee,0,0,0,.94,1.02,.94);
-      P(SG.sph,gold,knee,0,.01,.056,.048,.052,.038);foot(knee,obs,gold,-.44);
+      const hip=grp('leg'+(s>0?1:0),s*.094,.95,0);P(SG.thigh,obs,hip,0,0,0,.92,1.03,.92);
+      P(SG.cyl,gold,hip,0,-.12,0,.086,.018,.086);
+      const knee=grp('knee'+(s>0?1:0),0,-.44,0,hip);P(SG.shin,obs,knee,0,0,0,.88,1.03,.88);
+      // Sleek sculpted diamond knee guard instead of round ball!
+      P(SG.sph,gold,knee,0,.01,.052,.036,.058,.024);
+      P(SG.sph,sap,knee,0,.01,.072,.014,.024,.01);
+      foot(knee,obs,gold,-.44);
     }
     const body=grp('body',0,0,0);
-    P(SG.cyl,wht,body,0,.93,0,.205,.24,.15); // flared armored royal skirt covering hips!
-    P(SG.cyl,gold,body,0,1.03,0,.175,.034,.132);
-    P(SG.torso,wht,body,0,1.02,0,.96,1.04,.76);
-    P(SG.sph,sap,body,0,1.42,.166,.028,.038,.014);
-    P(SG.sph,fur,body,0,1.56,-.01,.22,.072,.165);
-    const cape=new THREE.Mesh(new THREE.PlaneGeometry(.48,1.06),capeM);cape.position.set(0,1.04,-.175);cape.rotation.x=.14;body.add(cape);
-    P(SG.cyl,skin,body,0,1.66,0,.052,.09,.052);
+    // Flared royal A-line skirt with gold hem trim!
+    const skirtG=new THREE.LatheGeometry([[0,0],[.245,.01],[.21,.1],[.17,.22],[.13,.3],[0,.3]].map(p=>new THREE.Vector2(p[0],p[1])),18);
+    P(skirtG,wht,body,0,.76,0,1.02,1,.78);
+    P(SG.cyl,gold,body,0,1.04,0,.145,.028,.112);
+    P(SG.sph,sap,body,0,1.04,.114,.024,.026,.012);
+    P(SG.torso,wht,body,0,1.03,0,.9,1.04,.72);
+    P(SG.sph,obs,body,0,1.38,.09,.15,.12,.068);
+    P(SG.sph,gold,body,0,1.42,.152,.034,.044,.012);
+    P(SG.sph,sap,body,0,1.42,.162,.018,.026,.01);
+    P(SG.sph,fur,body,0,1.56,-.01,.215,.064,.16);
+    const cape=new THREE.Mesh(new THREE.PlaneGeometry(.48,1.12),capeM);cape.position.set(0,1.0,-.17);cape.rotation.x=.16;body.add(cape);
+    P(SG.cyl,skin,body,0,1.66,0,.048,.092,.048);
     const head=grp('head',0,1.79,0);
-    P(SG.sph,faceM,head,0,0,0,.102,.132,.11);
-    P(SG.sph,ice,head,0,.056,-.018,.128,.108,.132);
-    for(const s of[-1,1])P(SG.sph,ice,head,s*.098,-.036,-.004,.044,.096,.062);
-    P(SG.cyl,obs,head,0,.072,0,.118,.022,.122);P(SG.sph,sap,head,-.08,.082,.074,.018,.018,.018);
-    stdArms(wht,obs,obs,.205,gold);
+    P(SG.sph,faceM,head,0,0,0,.098,.128,.104);
+    // Sleek layered ice-blue bob hugging face + swept bangs + royal sapphire tiara!
+    P(SG.sph,ice,head,0,.052,-.02,.122,.106,.126);
+    P(SG.sph,ice,head,0,.076,.042,.102,.042,.068);
+    for(const s of[-1,1]){
+      P(SG.cone,ice,head,s*.098,-.038,.012,.038,.165,.046,Math.PI,0,s*.16);
+      P(SG.sph,ice,head,s*.086,.018,.062,.028,.062,.028,0,0,s*-.24);
+    }
+    P(SG.sph,ice,head,0,-.038,-.072,.106,.098,.056);
+    P(SG.cyl,obs,head,0,.074,0,.114,.018,.118);
+    P(SG.cyl,gold,head,0,.082,0,.116,.008,.12);
+    P(SG.sph,sap,head,0,.088,.112,.02,.024,.012);
+    stdArms(wht,obs,obs,.198,gold,(s,arms)=>{P(SG.sph,wht,arms,s*.21,.025,0,.078,.058,.082,0,0,s*-.3);P(SG.sph,gold,arms,s*.23,.038,0,.052,.03,.058,0,0,s*-.35)});
   }else{ // RUNELORD: stocky dwarf warlord, riveted steel helmet, glowing amber eyes, full braided beard + iron-framed emerald lantern!
     const dwTex=canvasTex(256,(g,w)=>{
       g.fillStyle='#4a5652';g.fillRect(0,0,w,w);g.strokeStyle='#d4ad48';g.lineWidth=6;g.strokeRect(10,10,w-20,w-20);
@@ -1489,42 +1507,42 @@ function buildSmoothOp(o,includeGun=false){
     P(SG.sph,m.gloss,knee,0,-.488,.045,.078,.02,.152);
   }
   const body=grp('body',0,0,0);
-  // Smooth athletic waist, pelvis & sculpted chestplate
-  P(SG.sph,m.trim,body,0,.97,0,.155,.115,.118);
-  P(SG.cyl,m.trim,body,0,1.06,0,.152,.055,.116);
-  P(SG.sph,m.acc,body,0,1.06,.116,.042,.018,.012);
-  P(SG.torso,m.main,body,0,1.02,0,1.0,1.03,.76);
-  // Smooth curved breastplate + glowing energy core strip
-  P(SG.sph,m.trim,body,0,1.4,.085,.195,.165,.095);
-  P(SG.sph,m.main,body,0,1.42,.11,.155,.12,.075);
-  P(SG.sph,m.acc,body,0,1.42,.182,.048,.016,.01);
-  // Sleek aerodynamic back module
-  P(SG.sph,m.trim,body,0,1.42,-.12,.14,.17,.085);
-  P(SG.sph,m.acc,body,0,1.46,-.202,.045,.014,.01);
-  // Smooth neck collar & tapered neck
-  P(SG.cyl,m.trim,body,0,1.6,.005,.125,.065,.115);
-  P(SG.cyl,m.gloss,body,0,1.66,0,.064,.095,.064);
-  // Sleek futuristic rounded helmet + curved glowing panoramic visor
+  // Smooth athletic waist, pelvis & sculpted V-taper armored chestplate
+  P(SG.sph,m.trim,body,0,.97,0,.15,.11,.114);
+  P(SG.cyl,m.trim,body,0,1.06,0,.148,.048,.112);
+  P(SG.sph,m.acc,body,0,1.06,.116,.048,.014,.012);
+  P(SG.torso,m.main,body,0,1.02,0,1.05,1.04,.78);
+  // Layered sculpted breastplate + angled chest fins + glowing energy core
+  P(SG.sph,m.trim,body,0,1.4,.082,.21,.165,.098);
+  P(SG.sph,m.main,body,0,1.425,.115,.162,.115,.074);
+  P(SG.sph,m.acc,body,0,1.425,.186,.062,.015,.01);
+  for(const s of[-1,1])P(G.box,m.trim,body,s*.12,1.38,.128,.062,.16,.04,0,s*-.24,s*.2);
+  // Sleek aerodynamic back module + glowing spine strip
+  P(SG.sph,m.trim,body,0,1.42,-.12,.145,.175,.088);
+  P(SG.sph,m.acc,body,0,1.44,-.204,.022,.09,.01);
+  // Armored high collar & tapered neck
+  P(SG.cyl,m.trim,body,0,1.6,.005,.124,.068,.114);
+  P(SG.cyl,m.gloss,body,0,1.66,0,.06,.095,.06);
+  // Sleek futuristic angular cyber-helmet + curved glowing panoramic visor
   const head=grp('head',0,1.79,0);
-  P(SG.sph,m.main,head,0,.01,-.008,.125,.142,.138);
-  P(SG.sph,m.trim,head,0,-.045,.045,.108,.082,.092);
-  // Smooth curved glossy visor wrapping across eyes
-  P(SG.sph,m.gloss,head,0,.022,.066,.106,.048,.08);
-  P(SG.sph,m.acc,head,0,.022,.13,.076,.016,.024);
-  // Side ear pods / comms fins
+  P(SG.sph,m.main,head,0,.015,-.008,.122,.142,.138);
+  P(SG.sph,m.trim,head,0,-.048,.048,.102,.072,.088);
+  P(SG.sph,m.gloss,head,0,.022,.068,.108,.046,.08);
+  P(SG.sph,m.acc,head,0,.024,.132,.082,.014,.022);
   for(const s of[-1,1]){
-    P(SG.cyl,m.trim,head,s*.124,.005,0,.038,.032,.038,0,0,Math.PI/2);
-    P(SG.sph,m.acc,head,s*.141,.005,0,.012,.012,.008);
+    P(SG.cyl,m.trim,head,s*.122,.005,0,.038,.032,.038,0,0,Math.PI/2);
+    P(SG.sph,m.acc,head,s*.139,.005,0,.012,.012,.008);
+    P(G.box,m.trim,head,s*.07,-.055,.102,.028,.012,.03,0,s*.3,0);
   }
-  // Smooth aerodynamic helmet crest
-  P(SG.sph,m.trim,head,0,.115,-.015,.034,.055,.125);
-  // Smooth sculpted shoulders, arms & gloves
+  P(SG.sph,m.trim,head,0,.118,-.01,.03,.048,.13);
+  // Sculpted angular shoulder pauldrons, arms & tactical gloves
   const arms=grp('arms',0,1.51,0);
   const seg=(geo,mat,ax,ay,az,bx,by,bz,len)=>{const q=P(geo,mat,arms,ax,ay,az);q.quaternion.setFromUnitVectors(V(0,-1,0),V(bx-ax,by-ay,bz-az).normalize());q.scale.y=Math.hypot(bx-ax,by-ay,bz-az)/len;return q};
   for(const s of[-1,1]){
-    const sh=[s*.245,0,0],el=s<0?[-.255,-.27,.16]:[.265,-.29,.08],ha=s>0?[.085,-.31,.28]:[-.02,-.28,.5];
-    P(SG.sph,m.trim,arms,s*.245,.018,0,.104,.095,.104);
-    P(SG.sph,m.acc,arms,s*.32,.03,0,.012,.042,.048);
+    const sh=[s*.25,0,0],el=s<0?[-.255,-.27,.16]:[.265,-.29,.08],ha=s>0?[.085,-.31,.28]:[-.02,-.28,.5];
+    P(SG.sph,m.trim,arms,s*.255,.028,0,.122,.09,.116,0,0,s*-.28);
+    P(SG.sph,m.main,arms,s*.278,.042,0,.095,.065,.094,0,0,s*-.32);
+    P(SG.sph,m.acc,arms,s*.338,.032,0,.012,.052,.056);
     seg(SG.upper,m.main,...sh,...el,.32);
     P(SG.sph,m.trim,arms,...el,.056,.056,.056);
     seg(SG.fore,m.main,...el,...ha,.29);
