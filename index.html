@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="manifest.json?v=38">
+<link rel="manifest" href="manifest.json?v=39">
 <link rel="apple-touch-icon" href="icon-192.png?v=24">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -780,7 +780,7 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
     <div id="ldTrack"><i id="ldBar"></i></div>
   </div>
   <div id="ldTip">TIP: Sprint + Crouch (C) triggers a fast Tactical Slide!</div>
-  <span id="ldVer">IRON SIEGE 100 · BUILD 38</span>
+  <span id="ldVer">IRON SIEGE 100 · BUILD 39</span>
 </div>
 <canvas id="game"></canvas>
 <div id="vig"></div><canvas id="gore" width="640" height="360"></canvas><div id="flash"></div><div id="scope"></div><div id="hurt"></div>
@@ -854,7 +854,7 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
 <div class="screen" id="shop">
   <h2>ARMORY</h2>
   <div class="wallet" id="wallet"></div>
-  <div id="tabs"><button data-t="CHARACTERS">CHARACTERS</button><button data-t="GUNS">GUNS</button><button data-t="GUN SKINS">SKINS</button><button data-t="SUPPLIES">SUPPLIES</button></div>
+  <div id="tabs"><button data-t="COSMETICS">COSMETICS</button><button data-t="GUNS">GUNS</button><button data-t="GUN SKINS">SKINS</button><button data-t="SUPPLIES">SUPPLIES</button></div>
   <div id="cards"></div>
   <button class="alt" id="bShopBack">BACK</button>
 </div>
@@ -1059,13 +1059,13 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
   <button id="bRotateSkip">Continue vertical</button>
 </div>
 
-<script src="firebase-config.js?v=38"></script>
-<script src="game.js?v=38"></script>
-<script src="social.js?v=38"></script>
+<script src="firebase-config.js?v=39"></script>
+<script src="game.js?v=39"></script>
+<script src="social.js?v=39"></script>
 <script>
 (function(){
   if('serviceWorker' in navigator){
-    window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=38').catch(()=>{}));
+    window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=39').catch(()=>{}));
   }
   let deferredPrompt=null;
   const btn=document.getElementById('bInstallApp');
