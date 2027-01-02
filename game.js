@@ -2904,7 +2904,31 @@ tl.load('map-floor.jpg?v=14',t=>{
   GS.art={map:t,n:null,orm:null};GS.proc={map:t,n:null,orm:null};M.ground.needsUpdate=true;
 });
 
-resize();cfg=config(1);toMenu();requestAnimationFrame(frame);
+const LD_TIPS=[
+  'TIP: Sprint + Crouch (C) triggers a fast Tactical Slide!',
+  'TIP: Try SNIPER ONLY or SHOTGUN RUSH inside Multiplayer rooms!',
+  'TIP: Chain kills within 4.8s for DOUBLE / TRIPLE / GODLIKE combos!',
+  'TIP: Tap 🔇 in chat to mute spammers instantly.',
+  'TIP: Drag any friend into your squad from the online bar!'
+];
+let ldDone=false;
+function setLoad(pct,label){
+  const b=$('ldBar'),p=$('ldPct'),s=$('ldStage');
+  if(b)b.style.width=clamp(pct,0,100)+'%';
+  if(p)p.textContent=Math.round(clamp(pct,0,100))+'%';
+  if(s&&label)s.textContent=label;
+}
+function hideLoad(){
+  if(ldDone)return;ldDone=true;setLoad(100,'READY FOR DEPLOYMENT');
+  const el=$('loadScreen');if(el){setTimeout(()=>{el.classList.add('hide');setTimeout(()=>el.remove(),550)},260)}
+}
+if($('ldTip'))$('ldTip').textContent=LD_TIPS[Math.floor(Math.random()*LD_TIPS.length)];
+setLoad(38,'BUILDING SQUAD HANGAR…');
+resize();cfg=config(1);setLoad(68,'LOADING OPERATORS & MAPS…');toMenu();setLoad(88,'SYNCING AUDIO & NETWORK…');requestAnimationFrame(frame);
+setTimeout(()=>setLoad(96,'FINALIZING…'),520);
+setTimeout(hideLoad,1350);
+// Also hide smoothly sooner if textures finish early (after min polish frame)
+setTimeout(()=>{if(lobbyBgTex)hideLoad()},950);
 // keep progress if the page is updated while open
 window.claude?.hot?.snapshot(()=>save);
 const restore=d=>{if(d&&d.unlocked){Object.assign(save,d);save.up=Object.assign({dmg:0,hp:0,reload:0},save.up);save.set=Object.assign({sens:1,ads:1,touch:1,invert:false,master:.8,guns:1,fxv:1,mute:false,fixedStick:false,opacity:1},save.set);save.layout=save.layout||{};persist();if(state==='menu')toMenu()}};
