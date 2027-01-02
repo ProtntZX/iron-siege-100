@@ -165,24 +165,67 @@ const wearTex=canvasTex(128,(g,w)=>{const gr=g.createLinearGradient(0,0,w,w);gr.
   g.strokeStyle='rgba(255,255,255,.06)';g.lineWidth=1;for(let y=0;y<w;y+=4){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke()}});
 const wearMap=r=>{const m={map:wearTex,userData:{}};pbr(m,{r,v:.25});return m.roughnessMap};
 for(const[m,r]of[[M.steel,.24],[M.black,.36],[M.drone,.22]]){m.roughnessMap=wearMap(r);m.roughness=1}
-for(const m of[M.ground,M.brick,M.crate,M.concrete,M.city,M.soldier,M.rusher,M.sniper,M.sleeve,M.glove,M.skin,M.wood])m.envMapIntensity=.35;
-/* ---------- uniform, face and weapon skins ---------- */
-function camoDraw2(cols,digital){return(g,w)=>{g.fillStyle=cols[0];g.fillRect(0,0,w,w);
-  for(let c=1;c<cols.length;c++){g.fillStyle=cols[c];for(let i=0;i<(digital?115:46);i++){const x=Math.random()*w,y=Math.random()*w;
-    for(const ox of[-w,0,w])for(const oy of[-w,0,w]){if(digital){for(let j=0;j<5;j++){const k=((j*37+i*13)%5-2)*8,l=((j*53+i*7)%5-2)*8;g.fillRect((x+ox+k&~7),(y+oy+l&~7),16,8)}}
-      else{g.beginPath();for(let a=0;a<9;a++){const an=a/9*6.283,rr=(10+((i*31+a*17)%18))*(a%2?1:.6);g.lineTo(x+ox+Math.cos(an)*rr*1.45,y+oy+Math.sin(an)*rr*.82)}g.fill()}}}}
-  g.fillStyle='rgba(0,0,0,.14)';for(let i=0;i<w;i+=4){g.fillRect(i,0,1,w);g.fillRect(0,i,w,1)}
-  g.fillStyle='rgba(255,255,255,.06)';for(let i=2;i<w;i+=4){g.fillRect(i,0,1,w);g.fillRect(0,i,w,1)}
-  noise(g,w,3200,.14)}}
-function dress(mat,cols,digital,metal=0){const t=canvasTex(256,camoDraw2(cols,digital),1.5,1.5);mat.map=t;mat.color.set(0xffffff);mat.normalMap=normalTex(t,2.1);mat.normalScale.set(.75,.75);mat.metalness=metal;mat.roughness=metal?.42:.82;mat.needsUpdate=true}
-const gripTex=canvasTex(128,(g,w)=>{g.fillStyle='#1d2228';g.fillRect(0,0,w,w);g.strokeStyle='rgba(255,255,255,.08)';g.lineWidth=1.5;for(let i=-w;i<w*2;i+=10){g.beginPath();g.moveTo(i,0);g.lineTo(i+w,w);g.stroke();g.beginPath();g.moveTo(i,w);g.lineTo(i+w,0);g.stroke()}});
-M.gunGrip.map=gripTex;M.gunGrip.normalMap=normalTex(gripTex,1.1);M.gunGrip.roughness=.46;M.gunGrip.metalness=.35;M.gunGrip.color.set(0xffffff);M.gunGrip.needsUpdate=true;
-M.steel.color.set(0x98a4b2);M.steel.metalness=.92;M.steel.needsUpdate=true;
-dress(M.soldier,['#3f4b32','#26301d','#161b12','#736341'],true);
-dress(M.sleeve,['#3f4b32','#26301d','#161b12','#736341'],true);
-dress(M.rusher,['#5e1a18','#2a0c0c','#140909','#c83b2b'],true);
-dress(M.heavy,['#3b4654','#202730','#5d6b7c','#d4892a'],true,.45);
-dress(M.sniper,['#9e885f','#6f5c3e','#3e3424','#c7b286'],false);
+for(const m of[M.ground,M.brick,M.crate,M.concrete,M.city,M.wood])m.envMapIntensity=.35;
+for(const m of[M.soldier,M.rusher,M.heavy,M.sniper,M.sleeve,M.glove])m.envMapIntensity=.82;
+/* ---------- futuristic PBR tactical armor & enemy skins ---------- */
+function drawHexGrid(g,w,step,stroke){
+  const r=step*.5,h=r*Math.sqrt(3);
+  g.strokeStyle=stroke;g.lineWidth=1.6;
+  for(let row=-1;row<w/h+2;row++)for(let col=-1;col<w/(step*1.5)+2;col++){
+    const cx=col*step*1.5,cy=row*h+(col%2?h*.5:0);
+    g.beginPath();for(let k=0;k<6;k++){const a=k*Math.PI/3;const x=cx+Math.cos(a)*r*.9,y=cy+Math.sin(a)*r*.9;k?g.lineTo(x,y):g.moveTo(x,y)}g.closePath();g.stroke();
+  }
+}
+function drawCarbonTwill(g,w){
+  g.fillStyle='rgba(0,0,0,.22)';
+  for(let y=0;y<w;y+=12)for(let x=0;x<w;x+=12){
+    const phase=((x+y)/12)%2;
+    g.fillStyle=phase?'rgba(255,255,255,.09)':'rgba(0,0,0,.26)';
+    g.fillRect(x,y,10,5);
+    g.fillStyle=phase?'rgba(0,0,0,.22)':'rgba(255,255,255,.07)';
+    g.fillRect(x+2,y+6,10,5);
+  }
+}
+function smoothSuitTex(a,b,acc,style='satin'){return canvasTex(256,(g,w)=>{
+  const gr=g.createLinearGradient(0,0,w,w);gr.addColorStop(0,a);gr.addColorStop(.5,b);gr.addColorStop(1,a);
+  g.fillStyle=gr;g.fillRect(0,0,w,w);
+  // Subtle diagonal lighting sheen
+  const sh=g.createLinearGradient(0,0,0,w);sh.addColorStop(0,'rgba(255,255,255,.14)');sh.addColorStop(.35,'rgba(255,255,255,.02)');sh.addColorStop(.68,'rgba(0,0,0,.16)');sh.addColorStop(1,'rgba(255,255,255,.08)');
+  g.fillStyle=sh;g.fillRect(0,0,w,w);
+  if(style==='carbon')drawCarbonTwill(g,w);
+  else if(style==='hex')drawHexGrid(g,w,26,'rgba(255,255,255,.13)');
+  else{
+    // Clean aerospace satin micro-lines + angled beveled armor plates
+    g.strokeStyle='rgba(255,255,255,.05)';g.lineWidth=1;for(let y=0;y<w;y+=3){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke()}
+    g.strokeStyle='rgba(0,0,0,.34)';g.lineWidth=4;
+    g.beginPath();g.moveTo(0,w*.26);g.lineTo(w*.34,w*.18);g.lineTo(w*.66,w*.18);g.lineTo(w,w*.26);g.stroke();
+    g.beginPath();g.moveTo(0,w*.74);g.lineTo(w*.34,w*.82);g.lineTo(w*.66,w*.82);g.lineTo(w,w*.74);g.stroke();
+    g.strokeStyle='rgba(255,255,255,.16)';g.lineWidth=1.5;
+    g.beginPath();g.moveTo(0,w*.26+3);g.lineTo(w*.34,w*.18+3);g.lineTo(w*.66,w*.18+3);g.lineTo(w,w*.26+3);g.stroke();
+  }
+  // Crisp tactical panel seams & recessed border bolts
+  g.strokeStyle='rgba(0,0,0,.42)';g.lineWidth=3;
+  g.strokeRect(4,4,w-8,w-8);
+  g.beginPath();g.moveTo(w*.5,0);g.lineTo(w*.5,w);g.stroke();
+  g.fillStyle='rgba(255,255,255,.22)';
+  for(const [rx,ry] of [[14,14],[w-14,14],[14,w-14],[w-14,w-14],[w*.5-10,w*.5-14],[w*.5+10,w*.5-14]]){g.beginPath();g.arc(rx,ry,2.4,0,7);g.fill()}
+  // Sharp glowing energy accent stripe
+  g.fillStyle=acc;g.globalAlpha=.9;g.fillRect(0,w*.485,w,3.5);
+  g.globalAlpha=.25;g.fillRect(0,w*.485-4,w,11);g.globalAlpha=1;
+})}
+function dress(mat,cols,digital,metal=0,style='hex'){
+  const t=smoothSuitTex(cols[0],cols[1],cols[3]||'#38e2ff',style);
+  mat.map=t;mat.color.set(0xffffff);mat.normalMap=normalTex(t,1.9);mat.normalScale.set(.68,.68);
+  mat.metalness=Math.max(.38,metal);mat.roughness=metal>.5?.26:.34;mat.envMapIntensity=.82;mat.needsUpdate=true;
+}
+const gripTex=canvasTex(128,(g,w)=>{g.fillStyle='#141a22';g.fillRect(0,0,w,w);drawCarbonTwill(g,w)});
+M.gunGrip.map=gripTex;M.gunGrip.normalMap=normalTex(gripTex,1.35);M.gunGrip.roughness=.38;M.gunGrip.metalness=.48;M.gunGrip.color.set(0xffffff);M.gunGrip.needsUpdate=true;
+M.steel.color.set(0xa4b2c2);M.steel.metalness=.94;M.steel.roughness=.22;M.steel.needsUpdate=true;
+dress(M.soldier,['#2c3844','#171e26','#0d1218','#ff5e4d'],true,.52,'carbon');
+dress(M.sleeve,['#2c3844','#171e26','#0d1218','#38e2ff'],true,.55,'carbon');
+dress(M.rusher,['#4a1418','#1c070a','#0f0406','#ff3d36'],true,.58,'hex');
+dress(M.heavy,['#354250','#18202a','#4c5c6e','#ffae2c'],true,.74,'hex');
+dress(M.sniper,['#54606c','#273038','#181e24','#38e2ff'],false,.46,'satin');
 function faceDraw(tone,hair){return(g,w,hh)=>{}}
 function faceTex([base,shade,lip],hair){
   const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,512,256);
@@ -956,7 +999,8 @@ const lathe=pts=>new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])
 const TORSO=lathe([[0,0],[.16,.02],[.17,.12],[.19,.24],[.24,.4],[.22,.5],[.1,.57],[0,.58]]);
 const limbGeo=(a,b,l)=>lathe([[0,-l-b*.7],[b*.8,-l-b*.4],[b,-l],[(a+b)*.55,-l*.6],[a*1.05,-l*.25],[a,0],[a*.7,a*.6],[0,a*.75]]);
 const THIGH=limbGeo(.115,.08,.42),SHIN=limbGeo(.085,.06,.4),UPPER=limbGeo(.08,.06,.28),FORE=limbGeo(.066,.045,.27);
-const VEST=std({map:camoTex,color:0x2f3327,roughness:.85}),LENS=std({color:0x101418,metalness:1,roughness:.08}),BOOT=std({color:0x1b1612,roughness:.6});
+const VEST_TEX=smoothSuitTex('#202934','#10161e','#ff5e4d','carbon');
+const VEST=std({map:VEST_TEX,normalMap:normalTex(VEST_TEX,1.8),metalness:.58,roughness:.3,envMapIntensity:.85}),LENS=std({color:0x0b121a,metalness:1,roughness:.05,envMapIntensity:1.2}),BOOT=std({color:0x141920,metalness:.42,roughness:.38,envMapIntensity:.7});
 const templates={};
 function buildHumanoid(mat,type){
   const root=new THREE.Group();const grp=(name,x,y,z,parent=root)=>{const g=new THREE.Group();g.name=name;g.position.set(x,y,z);parent.add(g);return g};
@@ -1136,36 +1180,16 @@ const SG={
   upper:new THREE.LatheGeometry([[0,-.32],[.055,-.3],[.064,-.18],[.074,-.04],[.07,.02],[0,.05]].map(p=>new THREE.Vector2(p[0],p[1])),12),
   fore:new THREE.LatheGeometry([[0,-.29],[.044,-.27],[.052,-.16],[.062,-.04],[.056,.02],[0,.04]].map(p=>new THREE.Vector2(p[0],p[1])),12),
 };
-function smoothSuitTex(a,b,acc,style='satin'){return canvasTex(256,(g,w)=>{
-  const gr=g.createLinearGradient(0,0,0,w);gr.addColorStop(0,a);gr.addColorStop(.55,b);gr.addColorStop(1,a);
-  g.fillStyle=gr;g.fillRect(0,0,w,w);
-  if(style==='carbon'){
-    for(let y=0;y<w;y+=16)for(let x=0;x<w;x+=16){
-      g.fillStyle=((x+y)/16)%2?'rgba(255,255,255,.06)':'rgba(0,0,0,.18)';g.fillRect(x,y,14,14);
-    }
-  }else if(style==='hex'){
-    g.strokeStyle='rgba(255,255,255,.07)';g.lineWidth=1.5;
-    for(let y=0;y<w;y+=24)for(let x=0;x<w;x+=24){
-      g.strokeRect(x+((y/24)%2?12:0),y,18,18);
-    }
-  }else{
-    const sheen=g.createLinearGradient(0,0,w,0);sheen.addColorStop(0,'rgba(0,0,0,.12)');sheen.addColorStop(.5,'rgba(255,255,255,.12)');sheen.addColorStop(1,'rgba(0,0,0,.12)');
-    g.fillStyle=sheen;g.fillRect(0,0,w,w);
-  }
-  // Crisp clean accent seam stripe (zero static noise!)
-  g.fillStyle=acc;g.globalAlpha=.82;g.fillRect(0,w*.48,w,4);g.globalAlpha=1;
-  g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=2;g.beginPath();g.moveTo(0,w*.24);g.lineTo(w,w*.24);g.moveTo(0,w*.76);g.lineTo(w,w*.76);g.stroke();
-})}
 function smoothArmorMats(o){
   if(o._sm)return o._sm;
   const sc=o.smooth||{a:'#252d36',b:'#151a22',acc:'#38e2ff',metal:.55,rough:.28,style:'satin',vis:0x38e2ff};
   const suitTex=smoothSuitTex(sc.a,sc.b,sc.acc,sc.style);
   o._sm={
-    main:std({map:suitTex,roughness:sc.rough,metalness:sc.metal,envMapIntensity:.75}),
-    trim:std({color:sc.trim||0x161b22,roughness:.32,metalness:.65,envMapIntensity:.7}),
+    main:std({map:suitTex,normalMap:normalTex(suitTex,1.65),normalScale:new THREE.Vector2(.6,.6),roughness:Math.min(.34,sc.rough),metalness:Math.max(.45,sc.metal),envMapIntensity:.92}),
+    trim:std({color:sc.trim||0x161b22,roughness:.24,metalness:.75,envMapIntensity:.9}),
     acc:new THREE.MeshBasicMaterial({color:sc.vis}),
-    gloss:std({color:0x0c1118,roughness:.08,metalness:.95,envMapIntensity:1.1}),
-    glove:std({color:o.glove||0x161b22,roughness:.38,metalness:.35}),
+    gloss:std({color:0x081018,roughness:.05,metalness:.98,envMapIntensity:1.25}),
+    glove:std({color:o.glove||0x161b22,roughness:.32,metalness:.45,envMapIntensity:.75}),
   };
   return o._sm;
 }
@@ -1561,8 +1585,10 @@ function droneModel(){const root=new THREE.Group(),rot=[];mesh(G.sph,M.drone,.36
 const BOSSES=['IRON SENTINEL','DUNE BREAKER','CRANE TITAN','HARBOR REAPER','SUNSCORCH','PERMAFROST','PHANTOM CORE','VENOM MECH','ASH JUGGERNAUT','OMEGA OVERLORD'];
 function bossModel(tier){
   const root=new THREE.Group(),legs=[];
-  const paint=std({map:camoTex,color:[0x6b7258,0xb08a50,0x66737f,0x2f5568,0x8e2a1e,0xa8c4d8,0x23252e,0x5d7a2a,0x8a6a5c,0x9c2a34][tier],metalness:.45,roughness:.42});
-  paint.emissive.copy(paint.color).multiplyScalar(.12);
+  const bCols=[['#465868','#202a34','#38e2ff'],['#b08a50','#4f3a1c','#ffae2c'],['#526478','#1f2936','#38e2ff'],['#2a546c','#102432','#40e3ff'],['#8e2620','#3a0b0a','#ff5e3a'],['#a4c4de','#3f5a72','#7cf4ff'],['#282a3a','#0f1018','#b85cff'],['#486e2a','#1e3010','#7cff4d'],['#7c564a','#321e18','#ff7a3a'],['#962030','#34060e','#ff3a5c']][tier];
+  const bTex=smoothSuitTex(bCols[0],bCols[1],bCols[2],'hex');
+  const paint=std({map:bTex,normalMap:normalTex(bTex,1.9),metalness:.72,roughness:.26,envMapIntensity:.95});
+  paint.emissive.set(bCols[2]).multiplyScalar(.08);
   for(const s of[-1,1]){const h=new THREE.Group();h.position.set(s*.8,2.1,0);root.add(h);
     mesh(G.sph,M.steel,.35,.35,.35,0,0,0,h);mesh(G.box,paint,.42,1.1,.55,s*.12,-.5,.1,h).rotation.x=-.3;mesh(G.cyl,M.steel,.17,1.1,.17,s*.14,-1.45,0,h).rotation.x=.25;mesh(G.box,paint,.75,.28,1.15,s*.14,-1.96,.1,h);legs.push(h)}
   mesh(G.box,M.black,1.3,.45,.9,0,2.2,0,root);mesh(G.box,paint,2.1,1.25,1.5,0,3.05,0,root);mesh(G.box,paint,1.5,.5,1.1,0,3.9,-.1,root);
