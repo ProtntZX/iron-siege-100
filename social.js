@@ -937,6 +937,75 @@
     if($('stBest'))$('stBest').textContent=String(c.best||0)+'X';
   }
   window.renderCareer=renderCareer;
+
+  /* ---- Global & Friends Leaderboard (/leaderboard/{uid}) ---- */
+  let lbScope='global';
+  async function pushLeaderboard(){
+    if(!fb.user||!fb.db||!fb.modF)return;
+    const {doc,setDoc}=fb.modF,c=save.career||{};
+    try{
+      await setDoc(doc(fb.db,'leaderboard',fb.user.uid),{
+        uid:fb.user.uid,name:cleanDisplay(save.name)||save.ftag,tag:cleanTag(save.ftag),
+        photoURL:myPhoto(),kills:Math.max(0,c.kills|0),heads:Math.max(0,c.heads|0),
+        wins:Math.max(0,c.wins|0),best:Math.max(0,c.best|0),score:Math.max(0,Number(save.score)||0),
+        updatedAt:Date.now(),
+      });
+    }catch{}
+  }
+  window.pushLeaderboard=pushLeaderboard;
+  async function loadLeaderboard(scope){
+    lbScope=scope||lbScope;
+    document.querySelectorAll('#lbTabs button').forEach(b=>b.classList.toggle('on',b.dataset.lb===lbScope));
+    const list=$('lbList'),st=$('lbStatus');if(!list||!st)return;
+    if(!fb.user||!fb.db||!fb.modF){
+      st.textContent='Sign in with Google to view the live Global Leaderboard.';
+      const c=save.career||{};
+      list.innerHTML=`<div class="lbRow me"><span class="lbRank">#1</span><div class="lbMeta"><b>${cleanDisplay(save.name)||'YOU'}</b><small>${c.kills||0} KILLS · ${c.wins||0} WINS · BEST ${c.best||0}X</small></div><span class="lbScore">${(save.score||0).toLocaleString()}</span></div>`;
+      return;
+    }
+    st.textContent='Loading rankings…';
+    try{
+      await pushLeaderboard();
+      const {collection,query,orderBy,limit,getDocs}=fb.modF;
+      const snap=await getDocs(query(collection(fb.db,'leaderboard'),orderBy('score','desc'),limit(25)));
+      let rows=snap.docs.map(d=>d.data());
+      if(lbScope==='friends'){
+        const tags=new Set([cleanTag(save.ftag),...(save.friends||[]).map(f=>cleanTag(f.tag))]);
+        rows=rows.filter(r=>tags.has(cleanTag(r.tag)));
+      }
+      st.textContent=rows.length?`${rows.length} player${rows.length===1?'':'s'} ranked`:'No players ranked yet.';
+      list.replaceChildren(...rows.map((r,i)=>{
+        const div=document.createElement('div');div.className='lbRow'+(r.uid===fb.user.uid?' me':'');
+        const rk=document.createElement('span');rk.className='lbRank'+(i<3?' g'+(i+1):'');rk.textContent=i<3?['🥇','🥈','🥉'][i]:'#'+(i+1);
+        const av=document.createElement('img');av.className='frAv';av.src=safeImgUrl(r.photoURL)||AV_PRESETS[0];av.alt='';
+        const meta=document.createElement('div');meta.className='lbMeta';
+        const nm=document.createElement('b');nm.textContent=cleanDisplay(r.name)||r.tag;
+        const sm=document.createElement('small');sm.textContent=`${r.kills||0} KILLS · ${r.wins||0} WINS · BEST ${r.best||0}X`;
+        meta.append(nm,sm);
+        const sc=document.createElement('span');sc.className='lbScore';sc.textContent=Number(r.score||0).toLocaleString();
+        div.append(rk,av,meta,sc);return div;
+      }));
+    }catch(e){
+      st.textContent='Publish the updated firestore.rules in Firebase Console to enable Leaderboard ('+(e.code||'error')+').';
+    }
+  }
+  if($('bRanks1'))$('bRanks1').onclick=()=>{show('leaderboard');loadLeaderboard('global')};
+  if($('bLbBack'))$('bLbBack').onclick=()=>show('menu');
+  if($('bLbRefresh'))$('bLbRefresh').onclick=()=>loadLeaderboard(lbScope);
+  document.querySelectorAll('#lbTabs button').forEach(b=>b.onclick=()=>loadLeaderboard(b.dataset.lb));
+
+  /* ---- Custom .GLB 3D Character Import ---- */
+  if($('bImportGlb'))$('bImportGlb').onclick=()=>{if($('glbFile'))$('glbFile').click()};
+  if($('glbFile'))$('glbFile').onchange=async e=>{
+    const f=e.target.files&&e.target.files[0];if(!f)return;
+    const msg=$('accMsg');showToast(msg,'Loading 3D model '+f.name+'…',true);
+    try{
+      if(window.loadCustomHeroGlb)await window.loadCustomHeroGlb(f);
+      showToast(msg,'Loaded '+f.name+' onto lobby pedestal!',true);
+    }catch(err){showToast(msg,'Could not load .GLB: '+(err&&err.message||err),false)}
+    e.target.value='';
+  };
+
   renderAccount();
   initFirebase();
   checkInviteLink();
