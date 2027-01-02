@@ -2134,9 +2134,23 @@ addEventListener('mousemove',e=>{if(state!=='play'||touchMode)return;
   else if(e.buttons){if(drag)look(e.clientX-drag[0],e.clientY-drag[1],.005);drag=[e.clientX,e.clientY]}else drag=null});
 addEventListener('contextmenu',e=>e.preventDefault());
 // touch
-function enableTouch(){if(touchMode)return;touchMode=true;releasePointer();if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});if(state==='play'){$('touch').classList.add('on');applyLayout()}}
+function tryLandscapeLock(){
+  const el=document.documentElement;
+  const goLock=()=>{try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}catch{}};
+  try{
+    if(!document.fullscreenElement&&(el.requestFullscreen||el.webkitRequestFullscreen)){
+      const fn=el.requestFullscreen?el.requestFullscreen({navigationUI:'hide'}):el.webkitRequestFullscreen();
+      if(fn&&fn.then)fn.then(goLock,goLock);else goLock();
+    }else goLock();
+  }catch{goLock()}
+}
+function enableTouch(){if(touchMode)return;touchMode=true;releasePointer();if(state==='play'){$('touch').classList.add('on');applyLayout()}}
+if($('bRotateLock'))$('bRotateLock').onclick=()=>{initAudio();tryLandscapeLock();setTimeout(()=>{if(innerWidth>=innerHeight)document.body.classList.add('skipRotate')},400)};
+if($('bRotateSkip'))$('bRotateSkip').onclick=()=>{document.body.classList.add('skipRotate');initAudio()};
 if(matchMedia('(pointer:coarse)').matches)enableTouch();
 addEventListener('touchstart',enableTouch,{passive:true,capture:true});
+addEventListener('orientationchange',()=>{if(innerWidth>innerHeight)document.body.classList.remove('skipRotate');setTimeout(()=>{resize();applyLayout()},180)});
+addEventListener('click',e=>{if(touchMode&&e.target.closest('#bPlay,#bMulti'))tryLandscapeLock()},{passive:true});
 let stickId=null,lookId=null,fireId=null,stickO,lookO,fireO;const stick=$('stick'),knob=stick.firstElementChild,pad=$('touch');
 pad.addEventListener('touchstart',e=>{e.preventDefault();if(editing)return;for(const t of e.changedTouches){const id=t.target.id;
   if(id==='tFire'){firing=true;if(state==='play')fire();fireId=t.identifier;fireO=[t.clientX,t.clientY]}
