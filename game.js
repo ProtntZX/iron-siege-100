@@ -11,6 +11,7 @@ const persist0=1;
 const OLD_UNLOCK=[1,5,15,25];
 if(!save.owned){save.owned=OLD_UNLOCK.map((u,i)=>save.unlocked>=u?i:-1).filter(i=>i>=0);save.cash=Math.round((save.score||0)/10)}
 save.cash=save.cash||0;save.frags=save.frags??3;save.plates=save.plates||0;save.up=Object.assign({dmg:0,hp:0,reload:0},save.up);save.weapon=save.weapon||0;
+save.career=Object.assign({kills:0,heads:0,wins:0,matches:0,deaths:0,best:0},save.career);
 save.set=Object.assign({sens:1,ads:1,touch:1,invert:false,master:.8,guns:1,fxv:1,mute:false,fixedStick:false,opacity:1},save.set);
 save.layout=save.layout||{};
 if(!save.gfx)save.gfx='medium';
@@ -18,7 +19,9 @@ const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}
 if(!save.perfLight){save.perfLight=1;if(save.gfx==='high')save.gfx='medium';persist()}
 
 /* multiplayer state (the code is near the end) */
-const net={room:null,status:'wait',transport:'none',wsUrl:'',game:null,host:false,mode:null,live:false,match:0,lv:1,df:'normal',down:0,prot:0,eid:0};
+const net={room:null,status:'wait',transport:'none',wsUrl:'',game:null,host:false,mode:null,wr:'all',live:false,match:0,lv:1,df:'normal',down:0,prot:0,eid:0};
+const WR_INFO={all:{lbl:'ALL GUNS',w:-1},sn:{lbl:'SNIPER ONLY',w:2},sg:{lbl:'SHOTGUN RUSH',w:1}};
+const ruleGun=()=>net.live&&WR_INFO[net.wr]&&WR_INFO[net.wr].w>=0?WR_INFO[net.wr].w:-1;
 const pvp=()=>net.live&&net.mode==='dm', coopHost=()=>net.live&&net.mode==='co'&&net.host, coopGuest=()=>net.live&&net.mode==='co'&&!net.host;
 
 /* ---------- helpers ---------- */
@@ -818,7 +821,7 @@ const WEAPONS=[
  {name:'MINIGUN',price:8500,mag:200,dmg:22,rate:.045,reload:3.8,pellets:1,spread:.036,kick:.004,auto:true,zoom:65,slow:.7,desc:'A wall of lead. Slows you down.'},
  {name:'PLASMA CANNON',price:14000,mag:20,dmg:170,rate:.28,reload:2.3,pellets:1,spread:.006,kick:.03,auto:true,zoom:45,pierce:true,plasma:true,desc:'Piercing bolts that burst on impact.'},
 ];
-const owns=i=>pvp()||save.all||save.owned.includes(i);
+const owns=i=>{const rg=ruleGun();if(rg>=0)return i===rg;return pvp()||save.all||save.owned.includes(i)};
 // bevelled side profile (points are [z,y], muzzle toward -z)
 function prof(g,mat,w,pts,x=0){const sh=new THREE.Shape();pts.forEach((p,i)=>i?sh.lineTo(p[0],p[1]):sh.moveTo(p[0],p[1]));
   const b=Math.min(.008,w*.2),geo=new THREE.ExtrudeGeometry(sh,{depth:w-b*2,bevelEnabled:true,bevelSize:b,bevelThickness:b,bevelSegments:2});
@@ -1637,6 +1640,8 @@ function damageEnemy(e,amt,point,head){
 function kill(e,head){
   e.dead=true;e.deadT=0;if(!e.boss){blast(V(e.pos.x,e.type==='drone'?e.pos.y:1.2,e.pos.z),1.1,0xff6040);shake=Math.max(shake,.12)}const pts=Math.round(e.T.pts*(head?1.5:1));levelScore+=pts;
   stat.kills++;if(head)stat.heads++;const cr=Math.round(pts/5);cashRun+=cr;
+  save.career.kills=(save.career.kills||0)+1;if(head)save.career.heads=(save.career.heads||0)+1;
+  onComboKill();
   killFeed(save.name||'YOU',WSHORT[player.weapon]||'AR',(e.boss?BOSSES[e.tier]:e.type.toUpperCase())+(cr?' +'+cr:''),head,'me');
   if(e.laser){scene.remove(e.laser);e.laser=null}
   if(!e.boss&&e.type!=='drone'&&save.gore!==false)setTimeout(()=>{if(enemies.includes(e))splat(V(e.pos.x-Math.sin(e.m.rotation.y)*-e.fall*.9,0,e.pos.z-Math.cos(e.m.rotation.y)*-e.fall*.9),V(0,1,0),rand(1.7,2.4),2.5)},450);
@@ -1644,6 +1649,18 @@ function kill(e,head){
     for(const o of enemies)if(!o.dead&&o!==e){o.hp=0;kill(o)}}
   else{if(e.type==='drone')explode(e.pos,2.5,0,false);
     if(Math.random()<.2)drop(e.pos.x,e.pos.z,Math.random()<.65?'hp':'armor')}
+}
+let comboN=0,comboT=0;
+function onComboKill(){
+  const now=performance.now();
+  comboN=(now-comboT<4800)?comboN+1:1;comboT=now;
+  if(comboN>(save.career.best||0))save.career.best=comboN;
+  const labels={2:'DOUBLE KILL!',3:'TRIPLE KILL!',4:'QUADRA KILL!',5:'RAMPAGE!'};
+  const label=comboN>=6?'GODLIKE · '+comboN+'X!':labels[comboN];
+  if(label){
+    message(label,comboN>=5?'#38e2ff':'#ffbe5c',1.4);
+    const f=460+Math.min(comboN,6)*90;sTone(f,f*1.32,.14,.14,'triangle');
+  }
 }
 function feed(t,c){const f=$('feed');if(!f)return;const d=document.createElement('div');d.textContent=t;d.style.color=c;f.appendChild(d);setTimeout(()=>d.remove(),2800);while(f.children.length>5)f.firstChild.remove()}
 function killFeed(killer,wep,victim,hs,kind){
@@ -1722,7 +1739,7 @@ function stepNades(dt){for(let i=nades.length-1;i>=0;i--){const n=nades[i],p=n.m
   if(n.fuse<=0){scene.remove(n.m);nades.splice(i,1);explode(p.clone().setY(Math.max(.6,p.y)),7,n.ghost?0:260*cfg.pdmg,n.ghost?0:45);if(state!=='play')return}}
 }
 function aimDistance(o,d){let t=rayWorld(o,d,150).t;for(const e of enemies){if(e.dead)continue;const h=rayEnemy(o,d,e);if(h&&h.t<t)t=h.t}return t}
-const reloadTime=i=>WEAPONS[i].reload*(pvp()?1:(1-.1*save.up.reload)*(myOp().reload||1));
+const reloadTime=i=>WEAPONS[i].reload*(ruleGun()===2?.85:1)*(pvp()?1:(1-.1*save.up.reload)*(myOp().reload||1));
 function reload(){const i=player.weapon;if(player.reloading>0||player.ammo[i]>=WEAPONS[i].mag)return;player.reloading=reloadTime(i);reloadSounds(i,player.reloading)}
 function setWeapon(i){if(i===player.weapon||!owns(i))return;player.weapon=i;if(!pvp()){save.weapon=i;persist()}player.reloading=0;player.cool=.3;player.recoil=0;play('dry',.48,{rate:.85})}
 
@@ -1831,7 +1848,8 @@ function startLevel(L){
   initAudio();removeHero();if(!net.live){net.down=net.prot=0}net.menu=false;level=L;cfg=config(L);clearActors();buildArena(L);
   Object.assign(player,{vy:0,y:0,yaw:0,pitch:0,max:100+Math.floor(L/10)*10+save.up.hp*20+(myOp().hp||0),armor:Math.min(100,(L%10===0?50:0)+save.plates*50+(myOp().armor||0)),reloading:0,cool:.3,recoil:0,hurtT:9,aim:0,crouch:0,crouchTog:false,slideT:0,slideCd:0});
   cfg.pdmg*=1+.12*save.up.dmg;cashRun=0;player.frags=Math.max(2,save.frags)+(myOp().frag||0);applyOp();cfg.spread*=myOp().stealth||1;if(myOp().regen)cfg.regen=[cfg.regen[0]*.5,cfg.regen[1],cfg.regen[2]*1.5];player.throwT=0;player.hp=player.max;player.pos.set(0,0,26);player.ammo=WEAPONS.map(w=>w.mag);
-  player.weapon=owns(save.weapon)?save.weapon:0;
+  player.weapon=ruleGun()>=0?ruleGun():owns(save.weapon)?save.weapon:0;
+  comboN=0;comboT=0;
   levelScore=0;stat={kills:0,heads:0,t0:time};endT=0;toSpawn=cfg.count;spawnT=1;shake=0;$('boss').style.display='none';$('hurt').style.opacity=0;
   if(L%10===0){makeBoss();for(const[x,z]of[[-24,20],[24,20],[0,-28]])if(!blocked(x,z,.8))drop(x,z,'hp');bossSupply=10}
   $('hLevel').textContent='LEVEL '+L;$('hSector').textContent=SECTORS[Math.floor((L-1)/10)][0];
@@ -1841,7 +1859,9 @@ function startLevel(L){
 let stat={kills:0,heads:0,t0:0},bossSupply=10,cashRun=0,nades=[];
 function finish(win){
   const earned=Math.round((cashRun+(win?80+level*12+(level%10===0?level*40:0):0))*(myOp().cash||1));save.cash+=earned;save.frags=Math.max(0,player.frags-(myOp().frag||0));if(win)save.plates=0;persist();
-  if(win){score+=levelScore;save.score=score;if(!net.live||level<=save.unlocked)save.unlocked=Math.max(save.unlocked,Math.min(100,level+1));persist()}
+  save.career.matches=(save.career.matches||0)+1;if(win)save.career.wins=(save.career.wins||0)+1;else save.career.deaths=(save.career.deaths||0)+1;
+  if(win){score+=levelScore;save.score=score;if(!net.live||level<=save.unlocked)save.unlocked=Math.max(save.unlocked,Math.min(100,level+1))}persist();
+  if(window.renderCareer)window.renderCareer();
   state='end';releasePointer();firing=false;
   $('eTitle').textContent=win?(level===100?'VICTORY':level%10===0?'BOSS DEFEATED':'LEVEL CLEAR'):'YOU DIED';
   $('eText').textContent=win?(level===100?'You broke the siege. All 100 levels are cleared. Final score: '+score:`Level ${level} complete. +${levelScore} points. +${earned} credits (balance ${save.cash}).`):`You fell on level ${level}. You keep ${earned} credits. Buy better gear in the armory and try again.`;
@@ -1880,14 +1900,15 @@ function update(dt){
   player.slideCd=Math.max(0,player.slideCd-dt);
   const wantCrouch=!!(keys.KeyC||keys.ControlLeft||player.crouchTog);
   const sliding=player.slideT>0;
+  const ruleSpd=ruleGun()===1?1.18:1;
   if(sliding){
     player.slideT=Math.max(0,player.slideT-dt);
-    const sp=lerp(5.8,11.4,player.slideT/.52)*(pvp()?1:myOp().speed||1)*dt;
+    const sp=lerp(5.8,11.4,player.slideT/.52)*ruleSpd*(pvp()?1:myOp().speed||1)*dt;
     moveBody(player.pos,player.slideDX*sp,player.slideDZ*sp,.45,player.y);
     if(player.slideT<=0&&!wantCrouch)player.crouchTog=false;
   }else{
     const sprint=(keys.ShiftLeft||keys.ShiftRight)&&f>0&&!aiming&&!wantCrouch;
-    const sp=(sprint?9:6)*(wantCrouch?.62:1)*(aiming?.55:1)*(WEAPONS[player.weapon].slow||1)*(pvp()?1:myOp().speed||1)*dt,sy=Math.sin(player.yaw),cy=Math.cos(player.yaw);
+    const sp=(sprint?9:6)*(wantCrouch?.62:1)*(aiming?.55:1)*ruleSpd*(WEAPONS[player.weapon].slow||1)*(pvp()?1:myOp().speed||1)*dt,sy=Math.sin(player.yaw),cy=Math.cos(player.yaw);
     moveBody(player.pos,(-sy*f+cy*r)*sp,(-cy*f-sy*r)*sp,.45,player.y);
   }
   const sprint=(!sliding&&(keys.ShiftLeft||keys.ShiftRight)&&f>0&&!aiming&&!wantCrouch);
@@ -2552,11 +2573,11 @@ function connectRoom(){
 
 /* --- finding and leaving games --- */
 function hostGame(mode){if(!net.room)return;initAudio();net.game=Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random()*24|0]).join('');
-  net.host=true;net.mode=mode;net.match=0;net.stage='l';net.df=save.diff||'normal';net.lv=mode==='dm'?1:save.unlocked;publish();mpRender()}
-function joinGame(code){if(!net.room)return;initAudio();net.game=code;net.host=false;net.match=0;net.stage='l';M_=freshMatch();const h=hostPeer();net.mode=h&&h.presence.md==='dm'?'dm':'co';publish();mpRender()}
+  net.host=true;net.mode=mode;net.wr='all';net.match=0;net.stage='l';net.df=save.diff||'normal';net.lv=mode==='dm'?1:save.unlocked;publish();mpRender()}
+function joinGame(code){if(!net.room)return;initAudio();net.game=code;net.host=false;net.wr='all';net.match=0;net.stage='l';M_=freshMatch();const h=hostPeer();net.mode=h&&h.presence.md==='dm'?'dm':'co';if(h&&WR_INFO[h.presence.wr])net.wr=h.presence.wr;publish();mpRender()}
 function netLeave(){
-  const was=net.game;clearAvatars();net.live=false;net.game=null;net.host=false;net.mode=null;net.down=net.prot=0;net.menu=false;M_=freshMatch();$('mpBoard').textContent='';
-  if(was&&net.room){const off={};for(const k of['g','h','md','st','m','lv','df','wn','p','w','hp','al','dm','by','ed','sh','pj','bp','E','ev','left','clk','slots'])off[k]=null;net.room.presence(off).catch(()=>{})}
+  const was=net.game;clearAvatars();net.live=false;net.game=null;net.host=false;net.mode=null;net.wr='all';net.down=net.prot=0;net.menu=false;M_=freshMatch();$('mpBoard').textContent='';
+  if(was&&net.room){const off={};for(const k of['g','h','md','wr','st','m','lv','df','wn','p','w','hp','al','dm','by','ed','sh','pj','bp','E','ev','left','clk','slots'])off[k]=null;net.room.presence(off).catch(()=>{})}
 }
 function toSquad(){ // back to the waiting screen, staying in the game
   clearAvatars();net.live=false;net.down=net.prot=0;net.menu=false;net.stage='l';$('mpBoard').textContent='';
@@ -2566,7 +2587,7 @@ function toSquad(){ // back to the waiting screen, staying in the game
 
 /* --- starting a match --- */
 function startMatch(info){
-  net.live=true;net.mode=info.mode;net.match=info.m;net.lv=info.lv;net.df=info.df;net.eid=0;net.down=0;net.prot=2;net.left=0;
+  net.live=true;net.mode=info.mode;net.wr=WR_INFO[info.wr]?info.wr:'all';net.match=info.m;net.lv=info.lv;net.df=info.df;net.eid=0;net.down=0;net.prot=2;net.left=0;
   clearAvatars();M_=freshMatch();startLevel(info.lv);
   const n=1+members().length;
   if(info.mode==='dm'){
@@ -2574,7 +2595,8 @@ function startMatch(info){
     for(const e of enemies){scene.remove(e.m);if(e.boss)e.m.userData.paint.dispose()}enemies=[];bossE=null;$('boss').style.display='none';
     for(const p of pickups)scene.remove(p.g);pickups=[];
     player.max=player.hp=100;player.armor=0;player.frags=2;spawnSelf();
-    $('hLevel').textContent='DEATHMATCH';message('FIRST TO '+DM_GOAL+' KILLS','#ffd040',2.6);
+    const rTag=net.wr!=='all'?' · '+WR_INFO[net.wr].lbl:'';
+    $('hLevel').textContent='DEATHMATCH'+rTag;message('FIRST TO '+DM_GOAL+' KILLS'+rTag,'#ffd040',2.6);
   }else{
     const c=config(info.lv,info.df);for(const k of['hp','dmg','speed','lead','count','alive','spread','fire','bspeed','boss','rest','aim','dodge'])cfg[k]=c[k];
     cfg.spread*=myOp().stealth||1;cfg.hp*=1+.45*(n-1);cfg.count=Math.round(cfg.count*(1+.5*(n-1)));cfg.alive+=2*(n-1);cfg.boss=[c.boss[0]*(1+.7*(n-1)),c.boss[1]];
@@ -2660,7 +2682,7 @@ let pubTick=0;
 function publish(){
   if(!net.room||!net.game)return;
   const d={n:save.name,ft:save.ftag||'',on:1,op:OPS.indexOf(myOp()),g:net.game,m:net.match,h:net.host?1:null};
-  if(net.host)Object.assign(d,{md:net.mode,st:net.stage,lv:net.lv,df:net.df,wn:M_.wn,clk:Math.round(M_.t)});
+  if(net.host)Object.assign(d,{md:net.mode,wr:net.wr||'all',st:net.stage,lv:net.lv,df:net.df,wn:M_.wn,clk:Math.round(M_.t)});
   if(net.live){
     pubTick++;
     d.p=[r1(player.pos.x),r1(player.y),r1(player.pos.z),r2(player.yaw),r2(player.pitch)];d.hp=[Math.ceil(player.hp),player.max];d.al=net.down>0?0:1;
@@ -2750,6 +2772,7 @@ function scores(){
       const pk=a.peer+'>'+k;
       if(net.live&&net.mode==='dm'&&M_.kfBy[pk]!==undefined&&n>M_.kfBy[pk]){
         killFeed(nameOf(k),k===me?(WSHORT[player.weapon]||'AR'):'DM',a.name,false,k===me?'me':'');
+        if(k===me){save.career.kills=(save.career.kills||0)+1;onComboKill()}
       }
       M_.kfBy[pk]=n;
     }
@@ -2770,6 +2793,7 @@ function board(){
 function dmEnd(){
   if(M_.over)return;M_.over=true;const rows=scores(),mine=rows.findIndex(r=>r.me),top=rows[0];
   state='end';releasePointer();firing=false;net.menu=false;const won=top.kills===rows[mine].kills;
+  save.career.matches=(save.career.matches||0)+1;save.career.deaths=(save.career.deaths||0)+(rows[mine].deaths||0);if(won)save.career.wins=(save.career.wins||0)+1;persist();if(window.renderCareer)window.renderCareer();
   $('eTitle').textContent=won?'YOU WIN':top.name+' WINS';$('eText').textContent=rows.map((r,i)=>`${i+1}. ${r.name}: ${r.kills} kills, ${r.deaths} deaths`).join('   ');
   $('end').classList.toggle('lose',!won);[...$('stars').children].forEach(e=>e.className='');
   const vals=[['KILLS',rows[mine].kills],['DEATHS',rows[mine].deaths],['PLACE',mine+1]];
@@ -2790,10 +2814,10 @@ function netTick(dt){
   if(!net.host){
     if(!h){M_.lost=M_.lost||performance.now();M_.hostGone=(performance.now()-M_.lost)/1000;if(M_.hostGone>(net.live?8:4)){toMenu();openMulti('The host left that game.');return}}
     else{const d=h.presence;M_.lost=0;
-      if(d.st!=='p'||d.clk!==M_.clk){M_.clk=d.clk;M_.clkAt=performance.now()}M_.hostGone=(performance.now()-M_.clkAt)/1000;net.mode=d.md==='dm'?'dm':'co';net.lv=Math.round(num(d.lv,1,100,1));net.df=DIFF[d.df]?d.df:'normal';
+      if(d.st!=='p'||d.clk!==M_.clk){M_.clk=d.clk;M_.clkAt=performance.now()}M_.hostGone=(performance.now()-M_.clkAt)/1000;net.mode=d.md==='dm'?'dm':'co';net.wr=WR_INFO[d.wr]?d.wr:'all';net.lv=Math.round(num(d.lv,1,100,1));net.df=DIFF[d.df]?d.df:'normal';
       const m=num(d.m,0,1e9);
       if(d.st==='p'&&m&&m!==net.match){
-        if(members().filter(p=>p.presence.m===m).length<MAXP)startMatch({m,mode:net.mode,lv:net.lv,df:net.df})}
+        if(members().filter(p=>p.presence.m===m).length<MAXP)startMatch({m,mode:net.mode,wr:net.wr,lv:net.lv,df:net.df})}
       else if(net.live&&!M_.over&&m===net.match){
         if(net.mode==='dm'){M_.t=num(d.clk,0,9999);if(d.st!=='p'){syncAvatars();dmEnd()}}
         else if(d.st!=='p')finish(!!d.wn);
@@ -2820,7 +2844,7 @@ function mpRender(){
   const on=!!net.room,inGame=!!net.game,me=myPeer();
   const games=on&&!inGame?others().filter(p=>p.presence.h===1&&typeof p.presence.g==='string').map(p=>{const d=p.presence;return{code:txt(d.g),name:txt(d.n),mode:d.md==='dm'?'DEATHMATCH':'CO-OP',playing:d.st==='p',n:others().filter(o=>o.presence.g===d.g).length}}):[];
   const squad=inGame?[{name:save.name,op:OPS.indexOf(myOp()),host:net.host,me:true},...members().map(p=>({name:txt(p.presence.n),op:Math.round(num(p.presence.op,0,OPS.length-1)),host:p.presence.h===1}))]:[];
-  const key=JSON.stringify([net.status,net.transport,inGame,net.host,net.mode,net.lv,net.note,games,squad]);if(key===mpKey)return;mpKey=key;
+  const key=JSON.stringify([net.status,net.transport,inGame,net.host,net.mode,net.wr,net.lv,net.note,games,squad]);if(key===mpKey)return;mpKey=key;
   const tagTxt=net.status==='wait'?'CONNECTING…':net.transport==='online'?'ONLINE':net.transport==='local'?'LOCAL TABS':net.transport==='claude'?'LIVE ROOM':'OFFLINE';
   const tagCls=net.status==='wait'?'wait':net.transport==='online'||net.transport==='claude'?'online':'local';
   const mc=$('mNetChip'),mt=$('mNetTag');if(mc&&mt){mc.className='chip net '+tagCls;mt.textContent=net.status==='wait'?'SYNC…':net.transport==='online'||net.transport==='claude'?'ONLINE':'LOCAL'}
@@ -2834,6 +2858,7 @@ function mpRender(){
   $('mpGames').replaceChildren(...(games.length?games.map(g=>{const b=document.createElement('button');b.textContent=g.n>=MAXP?'FULL':'JOIN';b.disabled=g.n>=MAXP;b.onclick=()=>joinGame(g.code);return row(`${g.name} · ${g.mode} · ${g.n}/${MAXP}${g.playing?' · IN PROGRESS':''}`,b)}):[row('No open games yet.')]));
   $('mpPlayers').replaceChildren(...squad.map(p=>{const tag=document.createElement('small');tag.textContent=[p.host?'HOST':'',p.me?'YOU':''].filter(Boolean).join(' · ');return row(p.name+' · '+OPS[p.op].name,tag)}));
   $('mpPick').style.display=net.host?'':'none';$('mpStart').style.display=net.host?'':'none';
+  const br=$('bMpRule');if(br){br.style.display=inGame?'':'none';br.disabled=!net.host;br.textContent='GUNS: '+(WR_INFO[net.wr]?WR_INFO[net.wr].lbl:'ALL GUNS');br.classList.toggle('special',net.wr!=='all')}
   $('mpMap').textContent=net.mode==='dm'?'MAP: '+SECTORS[Math.floor((net.lv-1)/10)][0]:'LEVEL '+net.lv+(net.lv%10===0?' · BOSS':'')+' · '+net.df.toUpperCase();
   $('mpStart').disabled=squad.length<2||squad.length>MAXP;$('mpStart').textContent=squad.length<2?'WAITING FOR PLAYERS':'START MATCH';
 }
@@ -2845,7 +2870,8 @@ $('mpName').oninput=e=>{save.name=txt(e.target.value);persist()};
 $('mpName').onkeydown=e=>e.stopPropagation();
 $('bHostDm').onclick=()=>hostGame('dm');$('bHostCo').onclick=()=>hostGame('co');
 $('mpPrev').onclick=()=>stepPick(-1);$('mpNext').onclick=()=>stepPick(1);
-$('mpStart').onclick=()=>{if(!net.host||!members().length)return;net.stage='p';startMatch({m:1+(Math.random()*1e8|0),mode:net.mode,lv:net.lv,df:net.df});publish()};
+if($('bMpRule'))$('bMpRule').onclick=()=>{if(!net.host)return;const ord=['all','sn','sg'];net.wr=ord[(ord.indexOf(net.wr)+1)%ord.length];mpKey='';publish();mpRender()};
+$('mpStart').onclick=()=>{if(!net.host||!members().length)return;net.stage='p';startMatch({m:1+(Math.random()*1e8|0),mode:net.mode,wr:net.wr,lv:net.lv,df:net.df});publish()};
 $('mpBack').onclick=()=>{if(net.game){netLeave();net.note='';mpKey='';mpRender()}else toMenu()};
 connectRoom();
 
