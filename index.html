@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="manifest.json?v=27">
+<link rel="manifest" href="manifest.json?v=28">
 <link rel="apple-touch-icon" href="icon-192.png?v=24">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -229,13 +229,29 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
 
 /* ===== MAIN LOBBY ===== */
 #menu.on{
-  align-items:flex-start;justify-content:center;padding:54px 0 24px 4.5vw;touch-action:none;backdrop-filter:none;
+  align-items:flex-start;justify-content:center;padding:52px 0 24px 4vw;touch-action:none;backdrop-filter:none;
   background:
-    linear-gradient(90deg,rgba(4,7,12,.88) 0%,rgba(4,8,14,.62) 31%,rgba(4,8,14,.08) 58%,transparent 100%),
-    linear-gradient(0deg,rgba(4,6,10,.62) 0%,transparent 28%,transparent 78%,rgba(4,6,10,.55) 100%);
+    linear-gradient(90deg,rgba(4,9,16,.86) 0%,rgba(6,13,22,.56) 33%,rgba(4,10,18,.08) 60%,transparent 100%),
+    linear-gradient(0deg,rgba(3,6,12,.7) 0%,transparent 28%,transparent 78%,rgba(3,6,12,.58) 100%);
 }
-.lobby{width:min(395px,44vw);display:flex;flex-direction:column;align-items:stretch;gap:11px;margin:auto 0}
-#menu .logo{width:100%;max-height:22vh;object-fit:contain;mix-blend-mode:screen;filter:drop-shadow(0 0 22px rgba(255,140,30,.32))}
+.lobby{
+  width:min(410px,45vw);display:flex;flex-direction:column;align-items:stretch;gap:11px;margin:auto 0;
+  padding:16px 16px 14px;position:relative;clip-path:var(--cut);
+  background:
+    repeating-linear-gradient(0deg,rgba(56,226,255,.022) 0 1px,transparent 1px 4px),
+    linear-gradient(155deg,rgba(10,20,34,.8),rgba(4,9,16,.74));
+  border:1px solid rgba(56,226,255,.26);
+  box-shadow:0 18px 46px rgba(0,0,0,.55),inset 0 1px 0 rgba(56,226,255,.45),inset 0 -1px 0 rgba(255,158,44,.25);
+}
+.lobby::before{
+  content:"";position:absolute;top:0;left:18px;right:18px;height:2px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,var(--cyan) 30%,var(--amber) 70%,transparent);
+}
+.lobby::after{
+  content:"SYS // ONLINE";position:absolute;top:6px;right:14px;font-family:var(--disp);font-size:8.5px;
+  letter-spacing:.22em;color:rgba(56,226,255,.68);pointer-events:none;
+}
+#menu .logo{width:100%;max-height:19vh;object-fit:contain;mix-blend-mode:screen;margin-top:4px;filter:drop-shadow(0 0 24px rgba(255,140,30,.34))}
 #loadScreen{
   position:fixed;inset:0;z-index:9500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
   padding:28px;background:#05070b radial-gradient(ellipse at 50% 42%,rgba(28,46,66,.52),rgba(4,6,10,.96) 72%);
@@ -261,35 +277,52 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
 @keyframes ldZoom{from{transform:scale(1)}to{transform:scale(1.08)}}
 @keyframes ldPulse{0%,100%{filter:drop-shadow(0 0 18px rgba(255,130,30,.28))}50%{filter:drop-shadow(0 0 34px rgba(255,158,44,.52))}}
 #bPlay{
-  width:100%;padding:14px 20px;border:1px solid #ffd28a;clip-path:var(--cut);
-  background:linear-gradient(105deg,#ffb53d 0%,#e85518 52%,#9e1f0e 100%);
+  width:100%;padding:13px 20px;border:1px solid #ffd894;clip-path:var(--cut);
+  background:linear-gradient(110deg,#ffae34 0%,#e04f14 55%,#7c1d0d 100%);
+  box-shadow:0 0 24px rgba(255,130,30,.38),inset 0 1px 0 rgba(255,242,205,.65),inset 4px 0 0 #38e2ff;
   animation:pulseGlow 2.4s ease-in-out infinite;
 }
-#bPlay b{display:block;font-family:var(--disp);font-size:29px;letter-spacing:.26em;line-height:1.05}
-#bPlay small{display:block;font-size:12px;letter-spacing:.22em;opacity:.9;margin-top:2px;font-weight:700}
+#bPlay b{display:block;font-family:var(--disp);font-size:28px;letter-spacing:.28em;line-height:1.05;text-shadow:0 2px 10px rgba(0,0,0,.45)}
+#bPlay small{display:block;font-size:11px;letter-spacing:.24em;opacity:.92;margin-top:3px;font-weight:700;color:#fff4df}
 #bPlay::after{
   content:"";position:absolute;top:0;bottom:0;width:72px;left:-110px;transform:skewX(-22deg);
-  background:linear-gradient(90deg,transparent,rgba(255,255,255,.58),transparent);animation:sheen 3s infinite;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.62),transparent);animation:sheen 3s infinite;
 }
 #bMulti{
-  width:100%;min-width:0;padding:11px 18px;display:flex;align-items:center;justify-content:center;gap:10px;
-  border-color:rgba(56,226,255,.55);background:linear-gradient(145deg,rgba(14,48,62,.88),rgba(8,20,30,.92));
+  width:100%;min-width:0;padding:10px 18px;display:flex;align-items:center;justify-content:center;gap:10px;
+  clip-path:var(--cut-sm);border:1px solid rgba(56,226,255,.52);color:#e4f9ff;
+  background:linear-gradient(145deg,rgba(12,50,68,.78),rgba(6,22,34,.86));
+  box-shadow:inset 3px 0 0 var(--cyan),inset -3px 0 0 var(--cyan),0 6px 18px rgba(0,0,0,.35);
 }
 #bMulti::before{
   content:"";width:8px;height:8px;border-radius:50%;background:var(--emerald);box-shadow:0 0 10px var(--emerald);
   animation:dotPulse 1.6s infinite;
 }
-#bMulti:hover:not(:disabled){border-color:var(--cyan);box-shadow:0 0 22px rgba(56,226,255,.28)}
-#diff{display:flex;flex-wrap:wrap;gap:6px;width:100%}
-#diff span{width:100%;font-size:11px;letter-spacing:.22em;color:var(--muted);font-weight:700;text-align:left;padding-left:2px}
-#diff button{flex:1;min-width:0;padding:8px 6px;font-size:12px;background:rgba(12,20,30,.72);border-color:rgba(140,175,200,.26);box-shadow:none}
-#diff button.on{background:linear-gradient(125deg,#ff9e2c,#c4440e);border-color:#ffca7a;color:#fff}
-.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;width:100%}
-#menu .tiles button{
-  min-width:0;padding:10px 2px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;letter-spacing:.1em;
-  background:linear-gradient(160deg,rgba(18,30,42,.82),rgba(8,12,18,.88));border-color:var(--line);
+#bMulti:hover:not(:disabled){border-color:var(--cyan);box-shadow:0 0 24px rgba(56,226,255,.36),inset 3px 0 0 var(--cyan),inset -3px 0 0 var(--cyan)}
+#diff{display:flex;flex-wrap:wrap;gap:4px;width:100%;padding:4px;background:rgba(4,10,18,.68);border:1px solid rgba(56,226,255,.22);clip-path:var(--cut-sm)}
+#diff span{width:100%;font-size:9.5px;letter-spacing:.26em;color:rgba(120,210,235,.72);font-weight:700;text-align:left;padding:2px 6px 3px}
+#diff button{
+  flex:1;min-width:0;padding:7px 4px;font-size:11.5px;letter-spacing:.14em;clip-path:none;
+  background:rgba(12,24,38,.55);border:1px solid transparent;box-shadow:none;color:#9eb6cc;
 }
-.tiles svg{width:22px;height:22px;fill:var(--amber-hot)}
+#diff button.on{
+  background:linear-gradient(125deg,rgba(255,168,54,.92),rgba(204,70,18,.95));
+  border-color:#ffd08a;color:#fff;box-shadow:0 0 14px rgba(255,150,36,.35);
+}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%}
+#menu .tiles button{
+  min-width:0;padding:10px 2px 9px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;letter-spacing:.12em;
+  background:linear-gradient(180deg,rgba(18,38,56,.78),rgba(6,13,22,.88));
+  border:1px solid rgba(56,226,255,.24);border-top:2px solid rgba(56,226,255,.55);clip-path:var(--cut-sm);
+  box-shadow:0 6px 14px rgba(0,0,0,.35);
+}
+#menu .tiles button:hover:not(:disabled){
+  border-color:var(--amber);border-top-color:var(--amber-hot);
+  background:linear-gradient(180deg,rgba(48,32,20,.88),rgba(14,18,28,.94));
+  box-shadow:0 0 16px rgba(255,158,44,.28);
+}
+.tiles svg{width:22px;height:22px;fill:var(--cyan);filter:drop-shadow(0 0 6px rgba(56,226,255,.45));transition:fill .15s,filter .15s}
+#menu .tiles button:hover:not(:disabled) svg{fill:var(--amber-hot);filter:drop-shadow(0 0 8px rgba(255,170,60,.65))}
 .chip.acc{cursor:pointer;display:flex;align-items:center;gap:8px;min-width:0;padding:5px 12px;border-bottom-color:var(--cyan);pointer-events:auto}
 .chip.acc:hover{border-color:var(--amber)}
 .chip.acc.signed{border-bottom-color:var(--emerald)}
@@ -620,7 +653,7 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
 /* ===== RESPONSIVE ===== */
 @media (max-width:900px){.hint,.chip.wide,#slots{display:none}}
 @media (max-height:520px){
-  #menu.on{padding:44px 12px 10px 3vw}.lobby{gap:5px;width:min(340px,46vw)}#menu .logo{max-height:24vh}
+  #menu.on{padding:44px 12px 10px 3vw}.lobby{gap:5px;padding:10px 10px 8px;width:min(340px,46vw)}.lobby::after{display:none}#menu .logo{max-height:19vh}
   #bPlay{padding:6px 12px}#bPlay b{font-size:19px}#bPlay small{font-size:10px}#bMulti{padding:6px 10px;font-size:11px}
   #menu #diff span{display:none}#menu #diff button{padding:5px 4px;font-size:10px}#menu .tiles{gap:5px}#menu .tiles button{padding:5px 2px;font-size:9.5px;letter-spacing:.04em}.tiles svg{width:17px;height:17px}
   .topbar{top:6px;right:10px;gap:5px}.chip{padding:3px 9px;min-width:66px}.chip b{font-size:14px}.chip small{font-size:9px}.chip.acc img{width:18px;height:18px}
@@ -926,8 +959,8 @@ button:disabled{opacity:.32;cursor:default;filter:none;transform:none}
   <button id="bRotateSkip">Continue vertical</button>
 </div>
 
-<script src="firebase-config.js?v=27"></script>
-<script src="game.js?v=27"></script>
-<script src="social.js?v=27"></script>
+<script src="firebase-config.js?v=28"></script>
+<script src="game.js?v=28"></script>
+<script src="social.js?v=28"></script>
 </body>
 </html>
